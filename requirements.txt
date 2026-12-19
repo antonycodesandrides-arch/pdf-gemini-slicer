@@ -1,0 +1,5 @@
+pypdf>=4.0.0
+# Optional (auto-detected if installed for faster TOC/image analysis):
+# pymupdf>=1.24.0
+# pikepdf>=9.0.0
+# reportlab>=4.0.0  # only needed to synthesize sample PDFs in tests
