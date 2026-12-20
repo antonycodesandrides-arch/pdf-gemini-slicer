@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 import inspect
 import os
 from pathlib import Path
@@ -383,15 +384,15 @@ def run_slicer(
 
         parts = slice_pdf(**slice_kwargs)
 
-        if page_map:
+              if page_map:
             remapped_parts = []
             for p in parts:
-                p_copy = copy.copy(p)
-                if hasattr(p_copy, "start_page") and p_copy.start_page in page_map:
-                    p_copy.start_page = page_map[p_copy.start_page]
-                if hasattr(p_copy, "end_page") and p_copy.end_page in page_map:
-                    p_copy.end_page = page_map[p_copy.end_page]
-                remapped_parts.append(p_copy)
+                updates = {}
+                if hasattr(p, "start_page") and p.start_page in page_map:
+                    updates["start_page"] = page_map[p.start_page]
+                if hasattr(p, "end_page") and p.end_page in page_map:
+                    updates["end_page"] = page_map[p.end_page]
+                remapped_parts.append(replace(p, **updates) if updates else p)
             parts = remapped_parts
 
         manifests = write_manifests(parts, out_dir)
