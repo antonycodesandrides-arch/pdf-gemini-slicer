@@ -383,8 +383,7 @@ def run_slicer(
             slice_kwargs["selected_categories"] = [s["title"] for s in kept_spans]
 
         parts = slice_pdf(**slice_kwargs)
-
-         if page_map:
+        if page_map:
             remapped_parts = []
             for p in parts:
                 updates = {}
