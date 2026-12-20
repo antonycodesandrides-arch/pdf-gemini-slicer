@@ -602,4 +602,8 @@ if __name__ == "__main__":
     in_colab = bool(os.environ.get("COLAB_RELEASE_TAG")) or Path("/content").exists()
     app = build_ui()
     app.queue()
-    app.launch(share=in_colab, debug=False)
+    app.launch(
+    share=in_colab,
+    debug=True,
+    allowed_paths=[str(DRIVE_ROOT), tempfile.gettempdir()],
+)
