@@ -9,8 +9,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="100% lossless, system-aware client-side PDF splitter for medical notes, Drive, and Chat uploads. Zero compression, private in your browser.">
-  <title>PDF Gemini Slicer — System-Aware Lossless Splitter</title>
+  <meta name="description" content="100% lossless, system-aware client-side PDF splitter for medical notes, large textbooks, Drive, and Chat uploads. Zero compression, private in your browser.">
+  <title>PDF Gemini Slicer — Lossless Splitter</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M18 14h18l10 10v26a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z' fill='white' fill-opacity='.95'/%3E%3Cpath d='M36 14v10h10' fill='%2393c5fd'/%3E%3Cline x1='12' y1='36' x2='52' y2='36' stroke='%232563eb' stroke-width='3' stroke-dasharray='4 3'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232563eb'/%3E%3Cpath d='M52 36h50l28 28v76a10 10 0 0 1-10 10H52a10 10 0 0 1-10-10V46a10 10 0 0 1 10-10z' fill='white'/%3E%3Cpath d='M102 36v28h28' fill='%2393c5fd'/%3E%3Cline x1='30' y1='102' x2='150' y2='102' stroke='%232563eb' stroke-width='8' stroke-dasharray='10 8'/%3E%3C/svg%3E">
 
@@ -120,7 +120,7 @@
     }
 
     .container {
-      max-width: 940px;
+      max-width: 960px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -338,6 +338,64 @@
       margin-top: 2px;
     }
 
+    /* Split Mode Selector */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 680px) {
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-card {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 13px 14px;
+      min-height: 70px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .mode-card:hover {
+      background: var(--surface-muted);
+      border-color: var(--border-strong);
+    }
+
+    .mode-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .mode-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .mode-desc {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .mode-panel {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    /* Presets */
     .presets {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -399,12 +457,19 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 14px;
-      margin-top: 14px;
+      align-items: start;
+    }
+
+    .controls-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
       align-items: start;
     }
 
     @media (max-width: 640px) {
-      .controls-row {
+      .controls-row,
+      .controls-row-3 {
         grid-template-columns: 1fr;
       }
     }
@@ -416,7 +481,7 @@
     }
 
     .field label {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       color: var(--text-secondary);
     }
@@ -445,7 +510,7 @@
     }
 
     .inline-num {
-      width: 64px;
+      width: 68px;
       min-height: 38px;
       padding: 5px 6px;
       text-align: center;
@@ -475,18 +540,30 @@
       min-width: 0;
     }
 
+    .toggles-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .toggles-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .toggle-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      margin-top: 14px;
       padding: 10px 12px;
       border-radius: var(--radius-sm);
       background: var(--surface-muted);
       border: 1px solid var(--border);
       cursor: pointer;
       user-select: none;
-      min-height: 44px;
+      min-height: 52px;
     }
 
     .toggle-row input[type="checkbox"] {
@@ -504,13 +581,13 @@
     }
 
     .toggle-title {
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       font-weight: 600;
       color: var(--text);
     }
 
     .toggle-sub {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
     }
 
@@ -546,7 +623,7 @@
     .btn-primary {
       background: var(--primary);
       color: var(--primary-text);
-      flex: 1 1 200px;
+      flex: 1 1 220px;
     }
 
     .btn-primary:hover:not(:disabled) {
@@ -618,13 +695,11 @@
     }
 
     .progress-section,
-    .preview-section,
     .results-section {
       display: none;
     }
 
     .progress-section.visible,
-    .preview-section.visible,
     .results-section.visible {
       display: block;
     }
@@ -672,7 +747,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .toolbar-group {
@@ -734,7 +809,7 @@
       display: inline-block;
       padding: 2px 7px;
       border-radius: 6px;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 600;
       background: var(--surface-muted);
       color: var(--text-secondary);
@@ -746,6 +821,16 @@
       color: var(--warning);
       margin-top: 4px;
       line-height: 1.3;
+    }
+
+    .zip-note {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--warning-bg);
+      color: var(--warning);
+      border: 1px solid rgba(217, 119, 6, 0.28);
+      font-size: 0.83rem;
     }
 
     .results-header {
@@ -761,7 +846,7 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     @media (max-width: 600px) {
@@ -803,7 +888,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 0.87rem;
-      min-width: 620px;
+      min-width: 640px;
     }
 
     thead {
@@ -845,6 +930,14 @@
       height: 19px;
       accent-color: var(--primary);
       cursor: pointer;
+    }
+
+    .num-cell {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--text-secondary);
+      width: 56px;
+      text-align: center;
     }
 
     .filename-cell {
@@ -910,7 +1003,7 @@
         </div>
         <div>
           <h1>PDF Gemini Slicer</h1>
-          <p class="subtitle">System-aware, 100% lossless client-side splitting — never cuts a chapter mid-system.</p>
+          <p class="subtitle">100% lossless client-side splitting — Smart systems, Every N pages, or Custom breaks.</p>
         </div>
       </div>
       <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle light or dark theme" title="Toggle theme">
@@ -921,7 +1014,7 @@
 
     <div class="pills" aria-label="Key guarantees">
       <span class="pill"><span class="pill-dot"></span>On-device only (zero upload)</span>
-      <span class="pill"><span class="pill-dot"></span>System-safe boundaries</span>
+      <span class="pill"><span class="pill-dot"></span>Strict Part1, Part2, Part3…</span>
       <span class="pill"><span class="pill-dot"></span>Lossless via pdf-lib</span>
     </div>
 
@@ -969,55 +1062,96 @@
       </div>
     </section>
 
-    <!-- Step 2: System Preview Table (shown before splitting) -->
-    <section class="card preview-section" id="previewSection" aria-labelledby="step2PreviewTitle">
-      <h2 class="card-title" id="step2PreviewTitle">
-        <span><span class="step-badge">2</span>Review Detected Systems</span>
-        <span class="source-badge" id="detectionBadge">Bookmarks</span>
+    <!-- Step 2: Split Mode Selector -->
+    <section class="card" aria-labelledby="step2Title">
+      <h2 class="card-title" id="step2Title">
+        <span><span class="step-badge">2</span>Choose Split Mode</span>
+        <span class="source-badge hidden" id="detectionBadge">Bookmarks</span>
       </h2>
 
-      <div class="toolbar">
-        <div class="toolbar-group">
-          <span class="field-hint" id="previewSummaryText">0 systems · 0 pages selected</span>
-        </div>
-        <div class="toolbar-group">
-          <button type="button" class="btn btn-secondary btn-xs" id="selectAllBtn">Select all</button>
-          <button type="button" class="btn btn-secondary btn-xs" id="selectNoneBtn">Select none</button>
-          <button type="button" class="btn btn-secondary btn-xs" id="redetectBtn">Re-detect</button>
-        </div>
+      <div class="mode-grid" role="radiogroup" aria-label="Split mode">
+        <button type="button" class="mode-card active" data-mode="smart" role="radio" aria-checked="true">
+          <span class="mode-title">Smart (by System / Chapter)</span>
+          <span class="mode-desc">Bookmarks &amp; heading scan; keeps whole systems together.</span>
+        </button>
+        <button type="button" class="mode-card" data-mode="everyN" role="radio" aria-checked="false">
+          <span class="mode-title">Every N Pages</span>
+          <span class="mode-desc">Fixed page blocks (default 200) + optional batch range.</span>
+        </button>
+        <button type="button" class="mode-card" data-mode="custom" role="radio" aria-checked="false">
+          <span class="mode-title">Custom Break Pages</span>
+          <span class="mode-desc">Comma-separated start pages (e.g. 1, 170, 340).</span>
+        </button>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col" class="chk-cell" aria-label="Keep">Keep</th>
-              <th scope="col">System / Chapter Title</th>
-              <th scope="col">Page Range</th>
-              <th scope="col">Pages</th>
-              <th scope="col" style="text-align: right;">Adjust Boundary</th>
-            </tr>
-          </thead>
-          <tbody id="systemsBody"></tbody>
-        </table>
-      </div>
-
-      <div class="controls-row" style="margin-top: 14px;">
-        <div class="field" style="grid-column: 1 / -1;">
-          <label for="manualBreaksInput">Manual break pages (optional fallback, e.g. <code>1, 18, 42, 70</code>)</label>
-          <div class="manual-row">
-            <input type="text" id="manualBreaksInput" placeholder="e.g. 1, 18, 42, 70" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-            <button type="button" class="btn btn-secondary btn-sm" id="applyBreaksBtn" style="min-height: 44px;">Apply Breaks</button>
+      <!-- Mode Panel: Smart -->
+      <div id="panelSmart" class="mode-panel">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <span class="field-hint" id="previewSummaryText">Load a PDF to detect systems or chapters.</span>
           </div>
-          <span class="field-hint">Each number starts a new system/chapter. Page 1 is included automatically if omitted.</span>
+          <div class="toolbar-group">
+            <button type="button" class="btn btn-secondary btn-xs" id="selectAllBtn" disabled>Select all</button>
+            <button type="button" class="btn btn-secondary btn-xs" id="selectNoneBtn" disabled>Select none</button>
+            <button type="button" class="btn btn-secondary btn-xs" id="redetectBtn" disabled>Re-detect</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" id="systemsTableWrap" style="display:none;">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" class="chk-cell" aria-label="Keep">Keep</th>
+                <th scope="col">System / Chapter Title</th>
+                <th scope="col">Page Range</th>
+                <th scope="col">Pages</th>
+                <th scope="col" style="text-align: right;">Adjust Boundary</th>
+              </tr>
+            </thead>
+            <tbody id="systemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mode Panel: Every N Pages -->
+      <div id="panelEveryN" class="mode-panel hidden">
+        <div class="controls-row-3">
+          <div class="field">
+            <label for="everyNInput">Pages per chunk (N)</label>
+            <input type="number" id="everyNInput" min="1" max="50000" step="1" value="200" inputmode="numeric">
+            <span class="field-hint">Chunks exceeding the MB cap auto-split into smaller consecutive parts.</span>
+          </div>
+          <div class="field">
+            <label for="batchStartInput">Start page (optional)</label>
+            <input type="number" id="batchStartInput" min="1" step="1" placeholder="1" inputmode="numeric">
+            <span class="field-hint">Leave blank for page 1.</span>
+          </div>
+          <div class="field">
+            <label for="batchEndInput">End page (optional)</label>
+            <input type="number" id="batchEndInput" min="1" step="1" placeholder="Last page" inputmode="numeric">
+            <span class="field-hint">e.g. 1–1000 for huge PDF batches.</span>
+          </div>
+        </div>
+        <div class="field-hint" id="everyNPreview" style="margin-top: 8px;">Example chunks: pp. 1–200, pp. 201–400, pp. 401–600…</div>
+      </div>
+
+      <!-- Mode Panel: Custom Break Pages -->
+      <div id="panelCustom" class="mode-panel hidden">
+        <div class="field">
+          <label for="customBreaksInput">Break start pages (comma-separated)</label>
+          <div class="manual-row">
+            <input type="text" id="customBreaksInput" placeholder="e.g. 1, 170, 340" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <button type="button" class="btn btn-secondary btn-sm" id="previewBreaksBtn" style="min-height: 44px;">Preview</button>
+          </div>
+          <span class="field-hint" id="customBreaksPreview">Page 1 is included automatically if omitted. Blocks exceeding the MB cap auto-split cleanly into consecutive numbered parts.</span>
         </div>
       </div>
     </section>
 
-    <!-- Step 3: Target Size & Split -->
+    <!-- Step 3: Target Size & Options -->
     <section class="card" aria-labelledby="step3Title">
       <h2 class="card-title" id="step3Title">
-        <span><span class="step-badge">3</span>Target Size &amp; Split</span>
+        <span><span class="step-badge">3</span>Size Cap &amp; Options</span>
       </h2>
 
       <div class="presets" role="radiogroup" aria-label="Target file size presets">
@@ -1043,25 +1177,35 @@
         </button>
       </div>
 
-      <div class="controls-row">
-        <div class="field hidden" id="customMbWrap">
+      <div class="controls-row hidden" id="customMbRow" style="margin-top: 12px;">
+        <div class="field">
           <label for="customMbInput">Custom max size (MB)</label>
           <input type="number" id="customMbInput" min="0.5" max="500" step="0.5" value="20" inputmode="decimal">
           <span class="field-hint" id="customMbHint">Strict cap with small safety margin to stay under limit.</span>
         </div>
       </div>
 
-      <label class="toggle-row" for="includeSystemNameToggle">
-        <input type="checkbox" id="includeSystemNameToggle">
-        <span class="toggle-text">
-          <span class="toggle-title">Include system name in filename</span>
-          <span class="toggle-sub">Off by default: <code>Name_Part1.pdf</code>. On: <code>Name_Part1_Cardiology.pdf</code>.</span>
-        </span>
-      </label>
+      <div class="toggles-grid">
+        <label class="toggle-row" for="zeroPadToggle">
+          <input type="checkbox" id="zeroPadToggle">
+          <span class="toggle-text">
+            <span class="toggle-title">Zero-pad numbers</span>
+            <span class="toggle-sub">Off: <code>_Part1.pdf</code>. On: <code>_Part01.pdf</code> (&ge;10), <code>_Part001.pdf</code> (&ge;100).</span>
+          </span>
+        </label>
+
+        <label class="toggle-row" for="memorySafeToggle">
+          <input type="checkbox" id="memorySafeToggle">
+          <span class="toggle-text">
+            <span class="toggle-title">Memory-Safe Download</span>
+            <span class="toggle-sub">Auto-on when PDF &gt; 500 pages. Streams Blob URLs per part without giant ZIP buffers.</span>
+          </span>
+        </label>
+      </div>
 
       <div class="actions">
         <button type="button" class="btn btn-primary" id="splitBtn" disabled>
-          Split Whole Systems Losslessly
+          Split PDF Losslessly
         </button>
         <button type="button" class="btn btn-secondary hidden" id="cancelBtn">
           Cancel
@@ -1079,6 +1223,8 @@
           Download All (.zip)
         </button>
       </div>
+
+      <div id="zipDisabledNote" class="zip-note hidden" role="status"></div>
 
       <div class="stats-grid" id="statsGrid">
         <div class="stat-box">
@@ -1103,10 +1249,12 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">Filename &amp; Systems</th>
+              <th scope="col" style="text-align: center;">Part #</th>
+              <th scope="col">Filename</th>
               <th scope="col">Page Range</th>
-              <th scope="col">Size</th>
-              <th scope="col" style="text-align: right;">Action</th>
+              <th scope="col">Size (MB)</th>
+              <th scope="col">Status</th>
+              <th scope="col" style="text-align: right;">Download</th>
             </tr>
           </thead>
           <tbody id="resultsBody"></tbody>
@@ -1125,6 +1273,9 @@
 
       const MB = 1024 * 1024;
       const PDFJS_WORKER_SRC = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const MEMORY_SAFE_PAGE_THRESHOLD = 500;
+      const ZIP_MAX_BYTES = 150 * MB;
+      const ZIP_MAX_PARTS = 12;
 
       const PRESETS = {
         notes:  { label: 'Notes / Upload', capMB: 14.5, targetMB: 14.2 },
@@ -1153,7 +1304,7 @@
         'i'
       );
 
-      // Pure helpers (exported for verification when loaded in Node)
+      // ===== Pure Helpers (exported for Node verification) =====
       function sanitizeBaseName(filename) {
         const withoutExt = String(filename || 'Document').replace(/\.pdf$/i, '');
         const cleaned = withoutExt
@@ -1164,42 +1315,25 @@
         return cleaned || 'Document';
       }
 
-      function sanitizeTitleSlug(title, maxLen = 28) {
-        const cleaned = String(title || 'System')
-          .trim()
-          .replace(/[^a-zA-Z0-9]+/g, '_')
-          .replace(/_+/g, '_')
-          .replace(/^_+|_+$/g, '');
-        if (!cleaned) return 'System';
-        return cleaned.length > maxLen ? cleaned.slice(0, maxLen).replace(/_+$/, '') : cleaned;
+      /**
+       * Strict sequential numeric naming (ZERO letters, ZERO skipped numbers).
+       * Never uses PartA/PartB, Roman numerals, or sub-suffixes.
+       */
+      function formatPartFilename(baseName, partNumber, totalParts, zeroPad) {
+        let numStr = String(partNumber);
+        if (zeroPad) {
+          const width = totalParts >= 100 ? 3 : (totalParts >= 10 ? 2 : 1);
+          numStr = numStr.padStart(width, '0');
+        }
+        return `${baseName}_Part${numStr}.pdf`;
       }
 
-      function buildPartFilename(baseName, partNum, systemTitles, includeSystemName) {
-        if (!includeSystemName || !systemTitles || !systemTitles.length) {
-          return `${baseName}_Part${partNum}.pdf`;
-        }
-        const unique = [];
-        const seen = new Set();
-        for (const t of systemTitles) {
-          const slug = sanitizeTitleSlug(t, 24);
-          if (slug && !seen.has(slug)) {
-            seen.add(slug);
-            unique.push(slug);
-          }
-        }
-        let suffix = unique.join('_');
-        if (suffix.length > 48) {
-          suffix = suffix.slice(0, 48).replace(/_+$/, '');
-        }
-        return suffix ? `${baseName}_Part${partNum}_${suffix}.pdf` : `${baseName}_Part${partNum}.pdf`;
+      function formatMBNumber(bytes) {
+        return (bytes / MB).toFixed(2);
       }
 
       function formatMB(bytes) {
-        return (bytes / MB).toFixed(2) + ' MB';
-      }
-
-      function formatPageRangeText(startPage, endPage) {
-        return startPage === endPage ? `${startPage}` : `${startPage}–${endPage}`;
+        return formatMBNumber(bytes) + ' MB';
       }
 
       function formatPageRanges(indices) {
@@ -1225,14 +1359,14 @@
       function parseManualBreaks(raw, maxPages) {
         const text = String(raw || '').trim();
         if (!text) {
-          throw new Error('Please enter one or more break page numbers, e.g. 1, 18, 42, 70.');
+          throw new Error('Please enter one or more break page numbers, e.g. 1, 170, 340.');
         }
         const tokens = text.split(/[\s,;]+/).filter(Boolean);
         const seen = new Set();
         const pages = [];
         for (const token of tokens) {
           if (!/^\d+$/.test(token)) {
-            throw new Error(`"${token}" is not a valid page number. Use whole numbers like 1, 18, 42, 70.`);
+            throw new Error(`"${token}" is not a valid page number. Use whole numbers like 1, 170, 340.`);
           }
           const p = parseInt(token, 10);
           if (p < 1 || p > maxPages) {
@@ -1261,13 +1395,56 @@
           result.push({
             id: `sys_${i + 1}_${startPage}`,
             enabled: true,
-            title: existingTitle || (i === 0 && sorted.length > 1 && startPage === 1 && !existingTitle ? 'Front Matter / Part 1' : `Section ${i + 1}`),
+            title: existingTitle || `Section ${i + 1}`,
             startPage,
             endPage,
             source: sourceLabel || 'manual'
           });
         }
         return result;
+      }
+
+      function buildEveryNChunks(totalPages, n, startPageOpt, endPageOpt) {
+        const step = Math.floor(Number(n));
+        if (!Number.isFinite(step) || step < 1) {
+          throw new Error('Pages per chunk (N) must be a whole number of at least 1.');
+        }
+        const s = startPageOpt ? Math.floor(Number(startPageOpt)) : 1;
+        const e = endPageOpt ? Math.floor(Number(endPageOpt)) : totalPages;
+        if (!Number.isFinite(s) || s < 1 || s > totalPages) {
+          throw new Error(`Start page must be between 1 and ${totalPages}.`);
+        }
+        if (!Number.isFinite(e) || e < s || e > totalPages) {
+          throw new Error(`End page must be between ${s} and ${totalPages}.`);
+        }
+        const chunks = [];
+        let cursor = s;
+        let idx = 1;
+        while (cursor <= e) {
+          const end = Math.min(e, cursor + step - 1);
+          chunks.push({
+            id: `n_${idx}`,
+            title: `Pages ${cursor}–${end}`,
+            startPage: cursor,
+            endPage: end
+          });
+          cursor = end + 1;
+          idx++;
+        }
+        return chunks;
+      }
+
+      function shouldDisableZip(totalOutputBytes, partCount, memorySafeMode) {
+        if (memorySafeMode) {
+          return { disabled: true, reason: 'Memory-Safe Download is enabled — download parts individually to keep Safari memory low.' };
+        }
+        if (totalOutputBytes > ZIP_MAX_BYTES) {
+          return { disabled: true, reason: `Total output (${formatMB(totalOutputBytes)}) exceeds ~150 MB — download parts individually so Safari does not crash.` };
+        }
+        if (partCount > ZIP_MAX_PARTS) {
+          return { disabled: true, reason: `${partCount} parts generated (limit is ${ZIP_MAX_PARTS} for in-memory ZIP) — download parts individually so Safari does not crash.` };
+        }
+        return { disabled: false, reason: '' };
       }
 
       function computeMedian(values) {
@@ -1296,12 +1473,128 @@
           .slice(0, 90);
       }
 
+      function indicesForRange(startPage, endPage) {
+        const arr = [];
+        for (let p = startPage; p <= endPage; p++) arr.push(p - 1);
+        return arr;
+      }
+
       /**
-       * Core system-safe packing algorithm (pure async given buildFn).
-       * - Packs WHOLE systems into each part as long as saved size <= targetBytes.
-       * - Never splits mid-system unless that ONE single system alone exceeds capBytes.
-       * - When an oversized single system must be split, uses sub-headings first,
-       *   then falls back to smart binary-search page packing.
+       * Core sequential lossless emitter.
+       * Assigns `partNumber = nextPartNumber++` ONLY when a final chunk is emitted
+       * (never before recursion or bisection), guaranteeing 1, 2, 3, 4... with zero gaps.
+       */
+      function createEmitter(baseName, onEmitPart) {
+        let nextPartNumber = 1;
+        const parts = [];
+        const emit = async (meta) => {
+          const partNumber = nextPartNumber++;
+          const tempFilename = formatPartFilename(baseName, partNumber, partNumber, false);
+          const record = {
+            partNumber,
+            filename: tempFilename,
+            systemTitles: meta.systemTitles || [],
+            pageIndices: meta.pageIndices,
+            pageCount: meta.pageIndices.length,
+            pageRangeText: formatPageRanges(meta.pageIndices),
+            sizeBytes: meta.sizeBytes,
+            oversized: Boolean(meta.oversized), // true ONLY when a single page > capBytes
+            subSplitNote: meta.subSplitNote || ''
+          };
+          if (onEmitPart) {
+            const extra = await onEmitPart(record, meta.bytes);
+            if (extra) Object.assign(record, extra);
+          } else {
+            record.bytes = meta.bytes;
+          }
+          parts.push(record);
+          return record;
+        };
+        return { parts, emit };
+      }
+
+      /**
+       * Binary-search lossless page packing for a contiguous block of 0-based page indices.
+       * Every emitted chunk is strictly <= capBytes unless a single page itself > capBytes.
+       */
+      async function packIndicesByPage(indices, label, options, emitter, oversizedWarnings, notePrefix) {
+        const { targetBytes, capBytes, capMB, buildPartBytesFn, isCancelled } = options;
+        let cursor = 0;
+        const total = indices.length;
+
+        while (cursor < total) {
+          if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
+          const remaining = total - cursor;
+          let low = 0;
+          let high = remaining + 1;
+          let bestCount = 0;
+          let bestBytes = null;
+
+          const fullSlice = indices.slice(cursor, cursor + remaining);
+          const fullBytes = await buildPartBytesFn(fullSlice);
+          if (fullBytes.byteLength <= targetBytes || (remaining === 1 && fullBytes.byteLength <= capBytes)) {
+            bestCount = remaining;
+            bestBytes = fullBytes;
+          } else if (remaining === 1) {
+            bestCount = 1;
+            bestBytes = fullBytes;
+          } else {
+            high = remaining;
+            const estPerPage = Math.max(1024, fullBytes.byteLength / remaining);
+            let guess = Math.max(1, Math.min(remaining - 1, Math.floor(targetBytes / estPerPage)));
+            while (low + 1 < high) {
+              if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
+              const tryCount = Math.max(low + 1, Math.min(high - 1, guess));
+              const slice = indices.slice(cursor, cursor + tryCount);
+              const bytes = await buildPartBytesFn(slice);
+              if (bytes.byteLength <= targetBytes) {
+                low = tryCount;
+                bestCount = tryCount;
+                bestBytes = bytes;
+              } else {
+                high = tryCount;
+                if (tryCount === 1 && low === 0) {
+                  bestCount = 1;
+                  bestBytes = bytes;
+                  break;
+                }
+              }
+              guess = Math.floor((low + high) / 2);
+            }
+          }
+
+          if (!bestBytes || bestCount === 0) {
+            bestCount = 1;
+            bestBytes = await buildPartBytesFn(indices.slice(cursor, cursor + 1));
+          }
+
+          while (bestCount > 1 && bestBytes.byteLength > capBytes) {
+            bestCount -= 1;
+            bestBytes = await buildPartBytesFn(indices.slice(cursor, cursor + bestCount));
+          }
+
+          const chunkIndices = indices.slice(cursor, cursor + bestCount);
+          const singlePageTooBig = bestBytes.byteLength > capBytes;
+          const emitted = await emitter.emit({
+            systemTitles: label ? [label] : [],
+            pageIndices: chunkIndices,
+            bytes: bestBytes,
+            sizeBytes: bestBytes.byteLength,
+            oversized: singlePageTooBig,
+            subSplitNote: singlePageTooBig
+              ? `Single page exceeds ${capMB} MB cap (${formatMB(bestBytes.byteLength)})`
+              : (notePrefix || '')
+          });
+          if (singlePageTooBig) {
+            oversizedWarnings.push(`Part ${emitted.partNumber} (p. ${emitted.pageRangeText}) is ${formatMB(bestBytes.byteLength)}, exceeding the ${capMB} MB cap.`);
+          }
+          cursor += bestCount;
+        }
+      }
+
+      /**
+       * Smart mode: pack WHOLE systems sequentially into each part.
+       * Never splits mid-system unless ONE single system alone exceeds capBytes.
        */
       async function packSystemsIntoParts(options) {
         const {
@@ -1311,210 +1604,105 @@
           capBytes,
           capMB,
           baseName,
-          includeSystemName,
+          zeroPad,
           buildPartBytesFn,
+          onEmitPart,
           onProgress,
           isCancelled
         } = options;
 
-        const parts = [];
+        const emitter = createEmitter(baseName, onEmitPart);
         const oversizedWarnings = [];
-        let partNum = 1;
         let currentGroup = [];
         let currentBytes = null;
         let currentIndices = [];
 
-        const systemPageIndices = (sys) => {
-          const arr = [];
-          for (let p = sys.startPage; p <= sys.endPage; p++) {
-            arr.push(p - 1);
-          }
-          return arr;
-        };
-
-        const flushGroup = (extra = {}) => {
+        const flushGroup = async () => {
           if (!currentGroup.length || !currentBytes) return;
-          const titles = currentGroup.map((s) => s.title);
-          const filename = buildPartFilename(baseName, partNum, titles, includeSystemName);
-          parts.push({
-            filename,
-            systemTitles: titles,
+          await emitter.emit({
+            systemTitles: currentGroup.map((s) => s.title),
             pageIndices: currentIndices.slice(),
-            pageRangeText: formatPageRanges(currentIndices),
             bytes: currentBytes,
             sizeBytes: currentBytes.byteLength,
-            oversized: currentBytes.byteLength > capBytes,
-            oversizedSystemSplit: Boolean(extra.oversizedSystemSplit),
-            warningReason: extra.warningReason || ''
+            oversized: false,
+            subSplitNote: ''
           });
-          partNum++;
           currentGroup = [];
           currentBytes = null;
           currentIndices = [];
         };
 
-        // Binary-search lossless page packing for a contiguous block of 0-based page indices
-        const packIndicesByPage = async (indices, label, splitReasonPrefix) => {
-          let cursor = 0;
-          const total = indices.length;
-          while (cursor < total) {
-            if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
-            const remaining = total - cursor;
-            let low = 0;
-            let high = remaining + 1;
-            let bestCount = 0;
-            let bestBytes = null;
-
-            // Start with full remaining chunk first (fast path)
-            const fullSlice = indices.slice(cursor, cursor + remaining);
-            const fullBytes = await buildPartBytesFn(fullSlice);
-            if (fullBytes.byteLength <= targetBytes || (remaining === 1 && fullBytes.byteLength <= capBytes)) {
-              bestCount = remaining;
-              bestBytes = fullBytes;
-            } else if (remaining === 1) {
-              bestCount = 1;
-              bestBytes = fullBytes;
-            } else {
-              high = remaining;
-              const estPerPage = Math.max(1024, fullBytes.byteLength / remaining);
-              let guess = Math.max(1, Math.min(remaining - 1, Math.floor(targetBytes / estPerPage)));
-              while (low + 1 < high) {
-                if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
-                const tryCount = Math.max(low + 1, Math.min(high - 1, guess));
-                const slice = indices.slice(cursor, cursor + tryCount);
-                const bytes = await buildPartBytesFn(slice);
-                if (bytes.byteLength <= targetBytes) {
-                  low = tryCount;
-                  bestCount = tryCount;
-                  bestBytes = bytes;
-                } else {
-                  high = tryCount;
-                  if (tryCount === 1 && low === 0) {
-                    bestCount = 1;
-                    bestBytes = bytes;
-                    break;
-                  }
-                }
-                guess = Math.floor((low + high) / 2);
-              }
-            }
-
-            if (!bestBytes || bestCount === 0) {
-              bestCount = 1;
-              bestBytes = await buildPartBytesFn(indices.slice(cursor, cursor + 1));
-            }
-
-            while (bestCount > 1 && bestBytes.byteLength > capBytes) {
-              bestCount -= 1;
-              bestBytes = await buildPartBytesFn(indices.slice(cursor, cursor + bestCount));
-            }
-
-            const chunkIndices = indices.slice(cursor, cursor + bestCount);
-            const singlePageTooBig = bestBytes.byteLength > capBytes;
-            const reason = singlePageTooBig
-              ? `Single page exceeds ${capMB} MB cap (${formatMB(bestBytes.byteLength)})`
-              : splitReasonPrefix;
-            const filename = buildPartFilename(baseName, partNum, [label], includeSystemName);
-
-            parts.push({
-              filename,
-              systemTitles: [label],
-              pageIndices: chunkIndices,
-              pageRangeText: formatPageRanges(chunkIndices),
-              bytes: bestBytes,
-              sizeBytes: bestBytes.byteLength,
-              oversized: singlePageTooBig,
-              oversizedSystemSplit: true,
-              warningReason: reason
-            });
-            if (singlePageTooBig) {
-              oversizedWarnings.push(`${filename} (page ${formatPageRanges(chunkIndices)}) is ${formatMB(bestBytes.byteLength)}, exceeding the ${capMB} MB cap.`);
-            }
-            partNum++;
-            cursor += bestCount;
-          }
-        };
-
         const splitOversizedSystem = async (sys) => {
-          const allIndices = systemPageIndices(sys);
-          // Collect sub-headings strictly inside (sys.startPage, sys.endPage]
+          const allIndices = indicesForRange(sys.startPage, sys.endPage);
           const innerBreaks = Array.from(new Set(
             (subHeadings || [])
               .filter((sh) => sh.page > sys.startPage && sh.page <= sys.endPage)
               .map((sh) => sh.page)
           )).sort((a, b) => a - b);
 
-          oversizedWarnings.push(`"${sys.title}" (pp. ${sys.startPage}–${sys.endPage}) alone exceeded ${capMB} MB and was split${innerBreaks.length ? ' at sub-headings' : ' across pages'}.`);
-
           if (!innerBreaks.length) {
             await packIndicesByPage(
               allIndices,
               sys.title,
-              `Oversized system "${sys.title}" split cleanly by page size`
+              options,
+              emitter,
+              oversizedWarnings,
+              `Auto-split from oversized "${sys.title}" (kept lossless under ${capMB} MB)`
             );
             return;
           }
 
-          // Partition into sub-blocks along sub-heading boundaries
           const blockStarts = [sys.startPage, ...innerBreaks];
           const subBlocks = [];
           for (let i = 0; i < blockStarts.length; i++) {
             const s = blockStarts[i];
             const e = i + 1 < blockStarts.length ? blockStarts[i + 1] - 1 : sys.endPage;
-            const idxs = [];
-            for (let p = s; p <= e; p++) idxs.push(p - 1);
-            subBlocks.push({ startPage: s, endPage: e, indices: idxs });
+            subBlocks.push(indicesForRange(s, e));
           }
 
           let grpIndices = [];
           let grpBytes = null;
-          const flushSub = () => {
+          const flushSub = async () => {
             if (!grpIndices.length || !grpBytes) return;
-            const filename = buildPartFilename(baseName, partNum, [sys.title], includeSystemName);
-            parts.push({
-              filename,
+            await emitter.emit({
               systemTitles: [sys.title],
               pageIndices: grpIndices.slice(),
-              pageRangeText: formatPageRanges(grpIndices),
               bytes: grpBytes,
               sizeBytes: grpBytes.byteLength,
-              oversized: grpBytes.byteLength > capBytes,
-              oversizedSystemSplit: true,
-              warningReason: `Oversized system "${sys.title}" split at sub-heading`
+              oversized: false,
+              subSplitNote: `Auto-split at sub-heading inside "${sys.title}"`
             });
-            partNum++;
             grpIndices = [];
             grpBytes = null;
           };
 
           for (const block of subBlocks) {
             if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
-            const candidate = grpIndices.concat(block.indices);
+            const candidate = grpIndices.concat(block);
             const candidateBytes = await buildPartBytesFn(candidate);
             if (candidateBytes.byteLength <= targetBytes) {
               grpIndices = candidate;
               grpBytes = candidateBytes;
             } else {
-              if (grpIndices.length) {
-                flushSub();
-              }
-              const aloneBytes = await buildPartBytesFn(block.indices);
+              if (grpIndices.length) await flushSub();
+              const aloneBytes = await buildPartBytesFn(block);
               if (aloneBytes.byteLength <= capBytes) {
-                grpIndices = block.indices.slice();
+                grpIndices = block.slice();
                 grpBytes = aloneBytes;
-                if (aloneBytes.byteLength > targetBytes) {
-                  flushSub();
-                }
+                if (aloneBytes.byteLength > targetBytes) await flushSub();
               } else {
                 await packIndicesByPage(
-                  block.indices,
+                  block,
                   sys.title,
-                  `Oversized sub-section of "${sys.title}" split by page size`
+                  options,
+                  emitter,
+                  oversizedWarnings,
+                  `Auto-split from oversized "${sys.title}"`
                 );
               }
             }
           }
-          flushSub();
+          await flushSub();
         };
 
         const totalSystems = activeSystems.length;
@@ -1522,10 +1710,10 @@
           if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
           const sys = activeSystems[i];
           if (onProgress) {
-            onProgress(((i) / Math.max(1, totalSystems)) * 100, `Packing system: ${sys.title}… (${i + 1}/${totalSystems})`);
+            onProgress((i / Math.max(1, totalSystems)) * 100, `Packing system: ${sys.title}… (${i + 1}/${totalSystems})`);
           }
 
-          const sysIndices = systemPageIndices(sys);
+          const sysIndices = indicesForRange(sys.startPage, sys.endPage);
           if (!sysIndices.length) continue;
 
           if (currentGroup.length === 0) {
@@ -1538,7 +1726,7 @@
               currentGroup = [sys];
               currentIndices = sysIndices;
               currentBytes = aloneBytes;
-              flushGroup();
+              await flushGroup();
             } else {
               await splitOversizedSystem(sys);
             }
@@ -1550,9 +1738,7 @@
               currentIndices = combinedIndices;
               currentBytes = combinedBytes;
             } else {
-              // Close current part at END of previous system — never cut mid-system!
-              flushGroup();
-              // Now place `sys` at the start of the NEXT part
+              await flushGroup();
               const aloneBytes = await buildPartBytesFn(sysIndices);
               if (aloneBytes.byteLength <= targetBytes) {
                 currentGroup = [sys];
@@ -1562,7 +1748,7 @@
                 currentGroup = [sys];
                 currentIndices = sysIndices;
                 currentBytes = aloneBytes;
-                flushGroup();
+                await flushGroup();
               } else {
                 await splitOversizedSystem(sys);
               }
@@ -1570,41 +1756,123 @@
           }
         }
 
-        flushGroup();
-        return { parts, oversizedWarnings };
+        await flushGroup();
+
+        // Finalize strict sequential filenames (applying optional zero-padding using final total)
+        const total = emitter.parts.length;
+        emitter.parts.forEach((p, idx) => {
+          p.partNumber = idx + 1;
+          p.filename = formatPartFilename(baseName, idx + 1, total, zeroPad);
+        });
+
+        return { parts: emitter.parts, oversizedWarnings };
       }
 
-      // Expose pure core for Node unit tests when imported in CommonJS
+      /**
+       * Every N Pages / Custom Break Pages mode:
+       * Processes ONE chunk at a time. Each chunk is checked against actual pdf-lib saved bytes;
+       * if it exceeds the cap, it is cleanly split into smaller consecutive sub-chunks.
+       * Part numbers are ALWAYS strictly sequential (1, 2, 3, 4...).
+       */
+      async function packFixedChunksIntoParts(options) {
+        const {
+          chunks,
+          targetBytes,
+          capBytes,
+          capMB,
+          baseName,
+          zeroPad,
+          buildPartBytesFn,
+          onEmitPart,
+          onProgress,
+          isCancelled
+        } = options;
+
+        const emitter = createEmitter(baseName, onEmitPart);
+        const oversizedWarnings = [];
+        const totalChunks = chunks.length;
+
+        for (let i = 0; i < totalChunks; i++) {
+          if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
+          const chunk = chunks[i];
+          if (onProgress) {
+            onProgress((i / Math.max(1, totalChunks)) * 100, `Processing block ${i + 1}/${totalChunks} (pp. ${chunk.startPage}–${chunk.endPage})…`);
+          }
+
+          const indices = indicesForRange(chunk.startPage, chunk.endPage);
+          if (!indices.length) continue;
+
+          const bytes = await buildPartBytesFn(indices);
+          if (bytes.byteLength <= capBytes) {
+            await emitter.emit({
+              systemTitles: chunk.title ? [chunk.title] : [],
+              pageIndices: indices,
+              bytes,
+              sizeBytes: bytes.byteLength,
+              oversized: false,
+              subSplitNote: ''
+            });
+          } else {
+            // Chunk exceeded cap — split losslessly into smaller consecutive numbered parts
+            await packIndicesByPage(
+              indices,
+              chunk.title || '',
+              options,
+              emitter,
+              oversizedWarnings,
+              `Auto-split from pp. ${chunk.startPage}–${chunk.endPage} (lossless under ${capMB} MB)`
+            );
+          }
+        }
+
+        // Finalize strict sequential filenames (applying optional zero-padding using final total)
+        const total = emitter.parts.length;
+        emitter.parts.forEach((p, idx) => {
+          p.partNumber = idx + 1;
+          p.filename = formatPartFilename(baseName, idx + 1, total, zeroPad);
+        });
+
+        return { parts: emitter.parts, oversizedWarnings };
+      }
+
+      // Export pure core for Node unit testing
       if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
           sanitizeBaseName,
-          sanitizeTitleSlug,
-          buildPartFilename,
+          formatPartFilename,
           formatPageRanges,
           parseManualBreaks,
           buildSystemsFromBreaks,
+          buildEveryNChunks,
+          shouldDisableZip,
           computeMedian,
           normalizeForRepeatCheck,
           isMedicalSystemLine,
           cleanHeadingTitle,
           packSystemsIntoParts,
+          packFixedChunksIntoParts,
           MB,
-          PRESETS
+          PRESETS,
+          MEMORY_SAFE_PAGE_THRESHOLD,
+          ZIP_MAX_BYTES,
+          ZIP_MAX_PARTS
         };
         return;
       }
 
       // ===== Browser App State =====
+      let splitMode = 'smart'; // 'smart' | 'everyN' | 'custom'
       let currentPreset = 'notes';
       let selectedFile = null;
       let loadedBytes = null;
       let loadedPdf = null;
       let totalSourcePages = 0;
-      let detectedSystems = [];    // { id, enabled, title, startPage, endPage, source }
-      let detectedSubHeadings = []; // { page, title }
-      let detectionSource = 'none'; // 'bookmarks' | 'headings' | 'manual' | 'image-only' | 'single'
+      let detectedSystems = [];
+      let detectedSubHeadings = [];
+      let detectionSource = 'none';
+      let hasRunDetection = false;
       let openSplitRowId = null;
-      let outputParts = [];
+      let outputParts = []; // { partNumber, filename, pageRangeText, pageCount, sizeBytes, blobUrl, blob, oversized, subSplitNote }
       let cancelRequested = false;
       let isProcessing = false;
       let themeMode = 'auto';
@@ -1627,26 +1895,37 @@
       const progressPct = document.getElementById('progressPct');
       const progressBar = document.getElementById('progressBar');
       const progressFill = document.getElementById('progressFill');
-      const previewSection = document.getElementById('previewSection');
+      const modeButtons = Array.from(document.querySelectorAll('.mode-card'));
+      const panelSmart = document.getElementById('panelSmart');
+      const panelEveryN = document.getElementById('panelEveryN');
+      const panelCustom = document.getElementById('panelCustom');
       const detectionBadge = document.getElementById('detectionBadge');
       const previewSummaryText = document.getElementById('previewSummaryText');
+      const systemsTableWrap = document.getElementById('systemsTableWrap');
       const systemsBody = document.getElementById('systemsBody');
       const selectAllBtn = document.getElementById('selectAllBtn');
       const selectNoneBtn = document.getElementById('selectNoneBtn');
       const redetectBtn = document.getElementById('redetectBtn');
-      const manualBreaksInput = document.getElementById('manualBreaksInput');
-      const applyBreaksBtn = document.getElementById('applyBreaksBtn');
+      const everyNInput = document.getElementById('everyNInput');
+      const batchStartInput = document.getElementById('batchStartInput');
+      const batchEndInput = document.getElementById('batchEndInput');
+      const everyNPreview = document.getElementById('everyNPreview');
+      const customBreaksInput = document.getElementById('customBreaksInput');
+      const previewBreaksBtn = document.getElementById('previewBreaksBtn');
+      const customBreaksPreview = document.getElementById('customBreaksPreview');
       const presetButtons = Array.from(document.querySelectorAll('.preset-card'));
-      const customMbWrap = document.getElementById('customMbWrap');
+      const customMbRow = document.getElementById('customMbRow');
       const customMbInput = document.getElementById('customMbInput');
       const customCapLabel = document.getElementById('customCapLabel');
       const customMbHint = document.getElementById('customMbHint');
-      const includeSystemNameToggle = document.getElementById('includeSystemNameToggle');
+      const zeroPadToggle = document.getElementById('zeroPadToggle');
+      const memorySafeToggle = document.getElementById('memorySafeToggle');
       const splitBtn = document.getElementById('splitBtn');
       const cancelBtn = document.getElementById('cancelBtn');
       const resultsSection = document.getElementById('resultsSection');
       const resultsBody = document.getElementById('resultsBody');
       const downloadZipBtn = document.getElementById('downloadZipBtn');
+      const zipDisabledNote = document.getElementById('zipDisabledNote');
       const statParts = document.getElementById('statParts');
       const statPages = document.getElementById('statPages');
       const statTotalSize = document.getElementById('statTotalSize');
@@ -1702,14 +1981,9 @@
         if (label) progressLabel.textContent = label;
       }
 
+      // Yield cleanly to UI thread so iPad Safari never freezes on huge PDFs
       function yieldToUI() {
-        return new Promise((resolve) => {
-          if (typeof requestAnimationFrame === 'function') {
-            requestAnimationFrame(() => setTimeout(resolve, 0));
-          } else {
-            setTimeout(resolve, 0);
-          }
-        });
+        return new Promise((resolve) => setTimeout(resolve, 0));
       }
 
       function getLimits() {
@@ -1750,17 +2024,107 @@
           throw new Error('JSZip failed to load from CDN. Check your internet connection and reload.');
         }
         if (requirePdfJs && typeof window.pdfjsLib === 'undefined') {
-          throw new Error('PDF.js failed to load from CDN. You can still enter manual break pages.');
+          throw new Error('PDF.js failed to load from CDN. You can use Every N Pages or Custom Break Pages mode.');
         }
         if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
           window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
         }
       }
 
+      function revokeAllBlobUrls() {
+        for (const part of outputParts) {
+          if (part.blobUrl) {
+            try { URL.revokeObjectURL(part.blobUrl); } catch (_) {}
+            part.blobUrl = null;
+          }
+          part.blob = null;
+        }
+      }
+
       function cleanupOutputs() {
+        revokeAllBlobUrls();
         outputParts = [];
         resultsBody.innerHTML = '';
         resultsSection.classList.remove('visible');
+        zipDisabledNote.classList.add('hidden');
+        downloadZipBtn.classList.remove('hidden');
+        downloadZipBtn.disabled = false;
+      }
+
+      function updateSplitButtonState() {
+        if (isProcessing || !loadedPdf) {
+          splitBtn.disabled = true;
+          return;
+        }
+        if (splitMode === 'smart') {
+          const activeCount = detectedSystems.filter((s) => s.enabled).length;
+          splitBtn.disabled = activeCount === 0;
+        } else {
+          splitBtn.disabled = false;
+        }
+      }
+
+      function updateEveryNPreview() {
+        if (!totalSourcePages) {
+          everyNPreview.textContent = 'Example chunks: pp. 1–200, pp. 201–400, pp. 401–600…';
+          everyNPreview.style.color = '';
+          return;
+        }
+        try {
+          const chunks = buildEveryNChunks(
+            totalSourcePages,
+            everyNInput.value,
+            batchStartInput.value.trim() || null,
+            batchEndInput.value.trim() || null
+          );
+          const sample = chunks.slice(0, 5).map((c) => `pp. ${c.startPage}–${c.endPage}`).join(', ');
+          everyNPreview.textContent = `${chunks.length} initial ${chunks.length === 1 ? 'block' : 'blocks'}: ${sample}${chunks.length > 5 ? ', …' : ''}`;
+          everyNPreview.style.color = '';
+        } catch (err) {
+          everyNPreview.textContent = err.message;
+          everyNPreview.style.color = 'var(--danger)';
+        }
+      }
+
+      function updateCustomBreaksPreview() {
+        if (!totalSourcePages) {
+          customBreaksPreview.textContent = 'Page 1 is included automatically if omitted. Blocks exceeding the MB cap auto-split cleanly into consecutive numbered parts.';
+          customBreaksPreview.style.color = '';
+          return;
+        }
+        const raw = customBreaksInput.value.trim();
+        if (!raw) {
+          customBreaksPreview.textContent = `Enter comma-separated pages between 1 and ${totalSourcePages}, e.g. 1, 170, 340.`;
+          customBreaksPreview.style.color = '';
+          return;
+        }
+        try {
+          const breaks = parseManualBreaks(raw, totalSourcePages);
+          const blocks = buildSystemsFromBreaks(breaks, totalSourcePages, null, 'custom');
+          const sample = blocks.slice(0, 6).map((b) => `pp. ${b.startPage}–${b.endPage}`).join(', ');
+          customBreaksPreview.textContent = `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}: ${sample}${blocks.length > 6 ? ', …' : ''}`;
+          customBreaksPreview.style.color = '';
+        } catch (err) {
+          customBreaksPreview.textContent = err.message;
+          customBreaksPreview.style.color = 'var(--danger)';
+        }
+      }
+
+      function setMode(mode) {
+        splitMode = mode;
+        modeButtons.forEach((btn) => {
+          const active = btn.dataset.mode === mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', String(active));
+        });
+        panelSmart.classList.toggle('hidden', mode !== 'smart');
+        panelEveryN.classList.toggle('hidden', mode !== 'everyN');
+        panelCustom.classList.toggle('hidden', mode !== 'custom');
+        detectionBadge.classList.toggle('hidden', mode !== 'smart' || !hasRunDetection);
+
+        if (mode === 'everyN') updateEveryNPreview();
+        if (mode === 'custom') updateCustomBreaksPreview();
+        updateSplitButtonState();
       }
 
       function resetFile() {
@@ -1773,43 +2137,61 @@
         detectedSystems = [];
         detectedSubHeadings = [];
         detectionSource = 'none';
+        hasRunDetection = false;
         openSplitRowId = null;
         fileInput.value = '';
         fileSummary.classList.add('hidden');
         dropzone.classList.remove('hidden');
-        previewSection.classList.remove('visible');
         progressSection.classList.remove('visible');
-        splitBtn.disabled = true;
+        systemsTableWrap.style.display = 'none';
+        systemsBody.innerHTML = '';
+        previewSummaryText.textContent = 'Load a PDF to detect systems or chapters.';
+        detectionBadge.classList.add('hidden');
+        selectAllBtn.disabled = true;
+        selectNoneBtn.disabled = true;
+        redetectBtn.disabled = true;
+        memorySafeToggle.checked = false;
+        batchStartInput.max = '';
+        batchEndInput.max = '';
+        updateEveryNPreview();
+        updateCustomBreaksPreview();
+        updateSplitButtonState();
       }
 
       function updatePreviewSummary() {
         const active = detectedSystems.filter((s) => s.enabled);
         const totalSelectedPages = active.reduce((sum, s) => sum + Math.max(0, s.endPage - s.startPage + 1), 0);
         previewSummaryText.textContent = `${detectedSystems.length} ${detectedSystems.length === 1 ? 'system' : 'systems'} detected · ${active.length} selected (${totalSelectedPages} pages)`;
-        splitBtn.disabled = !loadedPdf || active.length === 0 || isProcessing;
+        selectAllBtn.disabled = !detectedSystems.length || isProcessing;
+        selectNoneBtn.disabled = !detectedSystems.length || isProcessing;
+        redetectBtn.disabled = !loadedBytes || isProcessing;
 
         detectionBadge.classList.remove('warn');
-        if (detectionSource === 'bookmarks') {
-          detectionBadge.textContent = 'Source: PDF Bookmarks';
-        } else if (detectionSource === 'headings') {
-          detectionBadge.textContent = 'Source: Heading Scan';
-        } else if (detectionSource === 'manual') {
-          detectionBadge.textContent = 'Source: Manual Breaks';
-        } else if (detectionSource === 'image-only') {
-          detectionBadge.textContent = 'Scanned / Image-Only';
-          detectionBadge.classList.add('warn');
-        } else {
-          detectionBadge.textContent = 'Single Section';
+        if (hasRunDetection && splitMode === 'smart') {
+          detectionBadge.classList.remove('hidden');
+          if (detectionSource === 'bookmarks') detectionBadge.textContent = 'Source: PDF Bookmarks';
+          else if (detectionSource === 'headings') detectionBadge.textContent = 'Source: Heading Scan';
+          else if (detectionSource === 'image-only') {
+            detectionBadge.textContent = 'Scanned / Image-Only';
+            detectionBadge.classList.add('warn');
+          } else detectionBadge.textContent = 'Single Section';
         }
+        updateSplitButtonState();
       }
 
       function renderSystemsTable() {
         systemsBody.innerHTML = '';
+        if (!detectedSystems.length) {
+          systemsTableWrap.style.display = 'none';
+          updatePreviewSummary();
+          return;
+        }
+        systemsTableWrap.style.display = 'block';
+
         detectedSystems.forEach((sys, idx) => {
           const tr = document.createElement('tr');
           if (!sys.enabled) tr.classList.add('row-disabled');
 
-          // Checkbox
           const tdChk = document.createElement('td');
           tdChk.className = 'chk-cell';
           const chk = document.createElement('input');
@@ -1823,7 +2205,6 @@
           });
           tdChk.appendChild(chk);
 
-          // Title + optional inline split control
           const tdTitle = document.createElement('td');
           const titleInput = document.createElement('input');
           titleInput.type = 'text';
@@ -1861,7 +2242,7 @@
               const second = {
                 id: `sys_${Date.now()}_${splitAt}`,
                 enabled: sys.enabled,
-                title: `${sys.title} (Part B)`,
+                title: `${sys.title} (2)`,
                 startPage: splitAt,
                 endPage: sys.endPage,
                 source: 'manual'
@@ -1885,7 +2266,6 @@
             tdTitle.appendChild(splitBar);
           }
 
-          // Range inputs
           const tdRange = document.createElement('td');
           const pair = document.createElement('div');
           pair.className = 'range-pair';
@@ -1895,7 +2275,6 @@
           startInput.min = '1';
           startInput.max = String(totalSourcePages);
           startInput.value = String(sys.startPage);
-          startInput.setAttribute('aria-label', `Start page for ${sys.title}`);
           const dash = document.createElement('span');
           dash.textContent = '–';
           const endInput = document.createElement('input');
@@ -1904,7 +2283,6 @@
           endInput.min = '1';
           endInput.max = String(totalSourcePages);
           endInput.value = String(sys.endPage);
-          endInput.setAttribute('aria-label', `End page for ${sys.title}`);
 
           const tdCount = document.createElement('td');
           tdCount.className = 'pages-cell';
@@ -1932,7 +2310,6 @@
           pair.appendChild(endInput);
           tdRange.appendChild(pair);
 
-          // Boundary actions
           const tdActions = document.createElement('td');
           tdActions.className = 'action-cell';
           const actWrap = document.createElement('div');
@@ -1943,7 +2320,6 @@
           mergeBtn.className = 'btn btn-secondary btn-xs';
           mergeBtn.textContent = 'Merge ↑';
           mergeBtn.disabled = idx === 0;
-          mergeBtn.title = 'Merge with previous system';
           mergeBtn.addEventListener('click', () => {
             if (idx === 0) return;
             const prev = detectedSystems[idx - 1];
@@ -1959,7 +2335,6 @@
           splitHereBtn.className = 'btn btn-secondary btn-xs';
           splitHereBtn.textContent = 'Split here';
           splitHereBtn.disabled = sys.endPage <= sys.startPage;
-          splitHereBtn.title = 'Split this system into two at a chosen page';
           splitHereBtn.addEventListener('click', () => {
             openSplitRowId = openSplitRowId === sys.id ? null : sys.id;
             renderSystemsTable();
@@ -1978,16 +2353,13 @@
         });
 
         updatePreviewSummary();
-        previewSection.classList.add('visible');
       }
 
       // ===== PDF.js Structure Detection =====
       async function resolveDestPageIndex(pdfjsDoc, dest) {
         if (!dest) return null;
         let resolved = dest;
-        if (typeof dest === 'string') {
-          resolved = await pdfjsDoc.getDestination(dest);
-        }
+        if (typeof dest === 'string') resolved = await pdfjsDoc.getDestination(dest);
         if (Array.isArray(resolved) && resolved[0]) {
           try {
             const idx = await pdfjsDoc.getPageIndex(resolved[0]);
@@ -2001,11 +2373,7 @@
 
       async function detectFromBookmarks(pdfjsDoc, numPages) {
         let outline;
-        try {
-          outline = await pdfjsDoc.getOutline();
-        } catch (_) {
-          return null;
-        }
+        try { outline = await pdfjsDoc.getOutline(); } catch (_) { return null; }
         if (!outline || !outline.length) return null;
 
         const entries = [];
@@ -2017,7 +2385,6 @@
           if (idx !== null && idx >= 0 && idx < numPages) {
             entries.push({ page: idx + 1, title: title || `Section (p. ${idx + 1})` });
           }
-          // Capture child bookmarks as sub-headings for clean oversized-system splits
           if (Array.isArray(item.items) && item.items.length) {
             for (const child of item.items) {
               const cIdx = await resolveDestPageIndex(pdfjsDoc, child.dest);
@@ -2029,7 +2396,6 @@
         }
 
         if (!entries.length) return null;
-
         entries.sort((a, b) => a.page - b.page);
         const deduped = [];
         const seenPages = new Set();
@@ -2039,15 +2405,8 @@
             deduped.push(e);
           }
         }
-
-        if (deduped[0].page > 1) {
-          deduped.unshift({ page: 1, title: 'Front Matter / Intro' });
-        }
-
-        // Only treat bookmarks as authoritative if there are >= 2 entries
-        if (deduped.length < 2) {
-          return { systems: null, subHeadings, bookmarkHint: deduped[0] };
-        }
+        if (deduped[0].page > 1) deduped.unshift({ page: 1, title: 'Front Matter / Intro' });
+        if (deduped.length < 2) return { systems: null, subHeadings };
 
         const systems = deduped.map((e, i) => ({
           id: `bm_${i + 1}_${e.page}`,
@@ -2075,7 +2434,6 @@
           const content = await page.getTextContent({ includeMarkedContent: false });
           const items = content.items || [];
 
-          // Group items into visual lines by y coordinate
           const lineMap = new Map();
           for (const item of items) {
             const raw = item.str;
@@ -2086,11 +2444,8 @@
             const yBucket = Math.round(tr[5] / 2.5) * 2.5;
             const x = tr[4] || 0;
 
-            if (fontSize >= 5 && fontSize <= 48 && raw.trim().length >= 3) {
-              // Sample body font sizes (cap per page to keep memory small)
-              if (fontSamples.length < 4000) {
-                fontSamples.push(Math.round(fontSize * 10) / 10);
-              }
+            if (fontSize >= 5 && fontSize <= 48 && raw.trim().length >= 3 && fontSamples.length < 4000) {
+              fontSamples.push(Math.round(fontSize * 10) / 10);
             }
 
             let line = lineMap.get(yBucket);
@@ -2107,15 +2462,13 @@
             .slice(0, 12)
             .map((line) => {
               line.parts.sort((a, b) => a.x - b.x);
-              const text = cleanHeadingTitle(line.parts.map((pt) => pt.text).join(' '));
-              return { text, maxFont: line.maxFont, y: line.y };
+              return { text: cleanHeadingTitle(line.parts.map((pt) => pt.text).join(' ')), maxFont: line.maxFont, y: line.y };
             })
             .filter((l) => l.text.length >= 2);
 
           pageTopLines.push({ page: p, lines });
         }
 
-        // Detect scanned / image-only PDFs
         if (totalChars < 40) {
           return { systems: null, subHeadings: [], source: 'image-only' };
         }
@@ -2124,7 +2477,6 @@
         const majorFontThreshold = medianFont * 1.35;
         const subFontThreshold = medianFont * 1.15;
 
-        // Running header suppression: count normalized line frequencies across pages
         const freq = new Map();
         for (const pg of pageTopLines) {
           const seenOnPage = new Set();
@@ -2146,9 +2498,9 @@
           for (let i = 0; i < pg.lines.length; i++) {
             const line = pg.lines[i];
             const text = line.text;
-            if (/^\d{1,4}$/.test(text)) continue; // lone page number
+            if (/^\d{1,4}$/.test(text)) continue;
             const norm = normalizeForRepeatCheck(text);
-            if ((freq.get(norm) || 0) >= repeatLimit) continue; // repeated running header
+            if ((freq.get(norm) || 0) >= repeatLimit) continue;
 
             const isLarge = line.maxFont >= majorFontThreshold;
             const isMajorMarker = MAJOR_MARKER_RE.test(text);
@@ -2157,7 +2509,6 @@
 
             if (!majorPicked && (isLarge || isMajorMarker || isMedSystem || isNumberedMajor)) {
               let title = text;
-              // Merge short label line like "CHAPTER 3" with the following prominent line
               if (/^(?:CHAPTER|SECTION|UNIT|SYSTEM|PART|MODULE)\s*[IVXLCDM\d.:-]+$/i.test(text) && pg.lines[i + 1]) {
                 const nextLine = pg.lines[i + 1];
                 if (nextLine.text.length >= 3 && nextLine.text.length <= 65) {
@@ -2172,19 +2523,11 @@
               subHeadings.push({ page: pg.page, title: text });
             }
           }
-
-          if (majorPicked) {
-            majorBreaks.push(majorPicked);
-          }
+          if (majorPicked) majorBreaks.push(majorPicked);
         }
 
-        if (!majorBreaks.length) {
-          return { systems: null, subHeadings, source: 'single' };
-        }
-
-        if (majorBreaks[0].page > 1) {
-          majorBreaks.unshift({ page: 1, title: 'Front Matter / Intro' });
-        }
+        if (!majorBreaks.length) return { systems: null, subHeadings, source: 'single' };
+        if (majorBreaks[0].page > 1) majorBreaks.unshift({ page: 1, title: 'Front Matter / Intro' });
 
         const systems = majorBreaks.map((b, i) => ({
           id: `hd_${i + 1}_${b.page}`,
@@ -2207,6 +2550,7 @@
         try {
           checkLibraries(true);
         } catch (err) {
+          hasRunDetection = true;
           detectionSource = 'single';
           detectedSystems = [{
             id: 'sys_all',
@@ -2232,23 +2576,22 @@
 
         let pdfjsDoc = null;
         try {
-          // Pass a copy so PDF.js worker does not detach `loadedBytes`
           const loadingTask = window.pdfjsLib.getDocument({ data: loadedBytes.slice() });
           pdfjsDoc = await loadingTask.promise;
 
-          // Priority 1: PDF Outline / Bookmarks
           const bmResult = await detectFromBookmarks(pdfjsDoc, totalSourcePages);
+          hasRunDetection = true;
+
           if (bmResult && bmResult.systems && bmResult.systems.length >= 2) {
             detectedSystems = bmResult.systems;
             detectedSubHeadings = bmResult.subHeadings || [];
             detectionSource = 'bookmarks';
             setProgress(100, `Detected ${detectedSystems.length} systems from PDF bookmarks.`);
-            setAlert(infoAlert, `Found ${detectedSystems.length} top-level PDF bookmarks. Review, merge, or adjust any boundary below before splitting.`);
+            setAlert(infoAlert, `Found ${detectedSystems.length} top-level PDF bookmarks. Review, merge, or adjust boundaries before splitting.`);
             renderSystemsTable();
             return;
           }
 
-          // Priority 2: Heading Text Scan fallback
           const hdResult = await detectFromHeadings(pdfjsDoc, totalSourcePages);
           detectedSubHeadings = [
             ...((bmResult && bmResult.subHeadings) || []),
@@ -2259,12 +2602,11 @@
             detectedSystems = hdResult.systems;
             detectionSource = 'headings';
             setProgress(100, `Detected ${detectedSystems.length} systems via heading scan.`);
-            setAlert(infoAlert, `No multi-entry bookmarks found — detected ${detectedSystems.length} sections via heading & medical system scan. Review or edit boundaries before splitting.`);
+            setAlert(infoAlert, `Detected ${detectedSystems.length} sections via heading scan. Review or switch to "Every N Pages" / "Custom Break Pages" if preferred.`);
             renderSystemsTable();
             return;
           }
 
-          // Scanned / image-only fallback
           if (hdResult.source === 'image-only') {
             detectionSource = 'image-only';
             detectedSystems = [{
@@ -2276,12 +2618,11 @@
               source: 'image-only'
             }];
             setProgress(100, 'Scanned / image-only PDF detected.');
-            setAlert(warningAlert, 'This appears to be a scanned/image-only PDF (no bookmarks or selectable text found). Use "Manual break pages" below (e.g. 1, 18, 42, 70) to define your systems before splitting.');
+            setAlert(warningAlert, 'Scanned / image-only PDF (no bookmarks or selectable text found). Use "Every N Pages" or "Custom Break Pages" mode to split cleanly.');
             renderSystemsTable();
             return;
           }
 
-          // No headings detected
           detectionSource = 'single';
           detectedSystems = [{
             id: 'sys_all',
@@ -2292,13 +2633,14 @@
             source: 'single'
           }];
           setProgress(100, 'No distinct system headings found.');
-          setAlert(warningAlert, 'No bookmarks or major headings were detected automatically. You can enter custom break pages below (e.g. 1, 18, 42, 70) or split the full document directly.');
+          setAlert(warningAlert, 'No bookmarks or major headings detected. Switch to "Every N Pages" or "Custom Break Pages", or split directly.');
           renderSystemsTable();
         } catch (err) {
+          hasRunDetection = true;
           if (err && err.message === '__CANCELLED__') {
-            setAlert(warningAlert, 'Structure scan cancelled. You can enter manual break pages or click Re-detect.');
+            setAlert(warningAlert, 'Structure scan cancelled. You can re-detect or switch to "Every N Pages" / "Custom Break Pages".');
           } else {
-            setAlert(warningAlert, `Heading scan skipped: ${err && err.message ? err.message : String(err)}. You can still use manual break pages.`);
+            setAlert(warningAlert, `Heading scan skipped: ${err && err.message ? err.message : String(err)}.`);
           }
           detectionSource = 'single';
           detectedSystems = [{
@@ -2316,7 +2658,6 @@
           }
           isProcessing = false;
           cancelRequested = false;
-          redetectBtn.disabled = false;
           cancelBtn.classList.add('hidden');
           updatePreviewSummary();
         }
@@ -2369,17 +2710,32 @@
           });
 
           const pageCount = pdfDoc.getPageCount();
-          if (pageCount === 0) {
-            throw new Error('This PDF contains 0 pages.');
-          }
+          if (pageCount === 0) throw new Error('This PDF contains 0 pages.');
 
           selectedFile = file;
           loadedBytes = bytes;
           loadedPdf = pdfDoc;
           totalSourcePages = pageCount;
+          hasRunDetection = false;
 
-          fileStatsEl.textContent = `${formatMB(file.size)} · ${pageCount} ${pageCount === 1 ? 'page' : 'pages'} · Prefix: ${sanitizeBaseName(file.name)}_Part1.pdf`;
-          await runDetection();
+          batchStartInput.max = String(pageCount);
+          batchEndInput.max = String(pageCount);
+
+          // Auto-enable Memory-Safe Download for huge PDFs (> 500 pages)
+          if (pageCount > MEMORY_SAFE_PAGE_THRESHOLD) {
+            memorySafeToggle.checked = true;
+            setAlert(infoAlert, `Large PDF detected (${pageCount} pages). Memory-Safe Download was enabled automatically for iPad Safari stability.`);
+          }
+
+          fileStatsEl.textContent = `${formatMB(file.size)} · ${pageCount} ${pageCount === 1 ? 'page' : 'pages'} · Output prefix: ${sanitizeBaseName(file.name)}_Part1.pdf`;
+          updateEveryNPreview();
+          updateCustomBreaksPreview();
+
+          if (splitMode === 'smart') {
+            await runDetection();
+          } else {
+            updateSplitButtonState();
+          }
         } catch (err) {
           resetFile();
           const msg = String(err && err.message ? err.message : err);
@@ -2400,8 +2756,7 @@
         return await outDoc.save({ useObjectStreams: true });
       }
 
-      function triggerDownload(blob, filename) {
-        const url = URL.createObjectURL(blob);
+      function triggerDownloadUrl(url, filename) {
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
@@ -2409,31 +2764,34 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => {
-          try { URL.revokeObjectURL(url); } catch (_) {}
-        }, 60000);
       }
 
       function renderResults(limits) {
         resultsBody.innerHTML = '';
         let totalSize = 0;
         let totalPagesOut = 0;
-        let warningCount = 0;
+        let singlePageOversizedCount = 0;
 
         for (const part of outputParts) {
           totalSize += part.sizeBytes;
-          totalPagesOut += part.pageIndices.length;
-          if (part.oversized || part.oversizedSystemSplit) warningCount++;
+          totalPagesOut += part.pageCount;
+          if (part.oversized) singlePageOversizedCount++;
 
           const tr = document.createElement('tr');
 
+          // Part #
+          const tdNum = document.createElement('td');
+          tdNum.className = 'num-cell';
+          tdNum.textContent = String(part.partNumber);
+
+          // Filename (+ subtle metadata notes)
           const tdFile = document.createElement('td');
           const fname = document.createElement('div');
           fname.className = 'filename-cell';
           fname.textContent = part.filename;
           tdFile.appendChild(fname);
 
-          if (part.systemTitles && part.systemTitles.length) {
+          if (splitMode === 'smart' && part.systemTitles && part.systemTitles.length) {
             const chips = document.createElement('div');
             chips.className = 'system-chips';
             for (const title of part.systemTitles) {
@@ -2445,31 +2803,41 @@
             tdFile.appendChild(chips);
           }
 
-          if (part.warningReason) {
+          if (part.subSplitNote && part.oversized) {
             const wn = document.createElement('div');
             wn.className = 'warn-note';
-            wn.textContent = `⚠ ${part.warningReason}`;
+            wn.textContent = `⚠ ${part.subSplitNote}`;
             tdFile.appendChild(wn);
+          } else if (part.subSplitNote) {
+            const note = document.createElement('div');
+            note.className = 'field-hint';
+            note.textContent = part.subSplitNote;
+            tdFile.appendChild(note);
           }
 
+          // Page Range
           const tdPages = document.createElement('td');
           tdPages.className = 'pages-cell';
-          tdPages.textContent = `${part.pageRangeText} (${part.pageIndices.length}p)`;
+          tdPages.textContent = `pp. ${part.pageRangeText}`;
 
+          // Size (MB)
           const tdSize = document.createElement('td');
+          tdSize.className = 'pages-cell';
+          tdSize.textContent = `${formatMBNumber(part.sizeBytes)} MB`;
+
+          // Status badge (green if <= cap, amber ONLY if single individual page > cap)
+          const tdStatus = document.createElement('td');
           const badge = document.createElement('span');
           if (part.oversized) {
             badge.className = 'badge badge-warn';
-            badge.textContent = `⚠ ${formatMB(part.sizeBytes)} (> cap)`;
-          } else if (part.oversizedSystemSplit) {
-            badge.className = 'badge badge-warn';
-            badge.textContent = `⚠ ${formatMB(part.sizeBytes)} (split sys)`;
+            badge.textContent = '⚠ Single page > cap';
           } else {
             badge.className = 'badge badge-ok';
-            badge.textContent = `✓ ${formatMB(part.sizeBytes)}`;
+            badge.textContent = `✓ ≤ ${limits.capMB} MB`;
           }
-          tdSize.appendChild(badge);
+          tdStatus.appendChild(badge);
 
+          // Individual Download button (uses pre-created Blob URL)
           const tdAction = document.createElement('td');
           tdAction.className = 'action-cell';
           const dlBtn = document.createElement('button');
@@ -2477,13 +2845,17 @@
           dlBtn.className = 'btn btn-secondary btn-sm';
           dlBtn.textContent = 'Download';
           dlBtn.addEventListener('click', () => {
-            triggerDownload(new Blob([part.bytes], { type: 'application/pdf' }), part.filename);
+            if (part.blobUrl) {
+              triggerDownloadUrl(part.blobUrl, part.filename);
+            }
           });
           tdAction.appendChild(dlBtn);
 
+          tr.appendChild(tdNum);
           tr.appendChild(tdFile);
           tr.appendChild(tdPages);
           tr.appendChild(tdSize);
+          tr.appendChild(tdStatus);
           tr.appendChild(tdAction);
           resultsBody.appendChild(tr);
         }
@@ -2491,12 +2863,25 @@
         statParts.textContent = String(outputParts.length);
         statPages.textContent = String(totalPagesOut);
         statTotalSize.textContent = formatMB(totalSize);
-        if (warningCount === 0) {
+        if (singlePageOversizedCount === 0) {
           statCapStatus.textContent = `All ≤ ${limits.capMB} MB`;
           statCapStatus.style.color = 'var(--success)';
         } else {
-          statCapStatus.textContent = `${warningCount} warning${warningCount === 1 ? '' : 's'}`;
+          statCapStatus.textContent = `${singlePageOversizedCount} page > cap`;
           statCapStatus.style.color = 'var(--warning)';
+        }
+
+        // Memory-safe ZIP guard
+        const zipState = shouldDisableZip(totalSize, outputParts.length, memorySafeToggle.checked);
+        if (zipState.disabled) {
+          downloadZipBtn.classList.add('hidden');
+          downloadZipBtn.disabled = true;
+          zipDisabledNote.textContent = zipState.reason;
+          zipDisabledNote.classList.remove('hidden');
+        } else {
+          downloadZipBtn.classList.remove('hidden');
+          downloadZipBtn.disabled = false;
+          zipDisabledNote.classList.add('hidden');
         }
 
         resultsSection.classList.add('visible');
@@ -2520,10 +2905,40 @@
           return;
         }
 
-        const activeSystems = detectedSystems.filter((s) => s.enabled);
-        if (!activeSystems.length) {
-          setAlert(errorAlert, 'Please select at least one system to include before splitting.');
-          return;
+        const baseName = sanitizeBaseName(selectedFile.name);
+        const zeroPad = zeroPadToggle.checked;
+        const memorySafe = memorySafeToggle.checked;
+
+        // Validate mode inputs before starting
+        let modeChunks = null;
+        let activeSystems = null;
+
+        if (splitMode === 'smart') {
+          activeSystems = detectedSystems.filter((s) => s.enabled);
+          if (!activeSystems.length) {
+            setAlert(errorAlert, 'Please select at least one system to include before splitting.');
+            return;
+          }
+        } else if (splitMode === 'everyN') {
+          try {
+            modeChunks = buildEveryNChunks(
+              totalSourcePages,
+              everyNInput.value,
+              batchStartInput.value.trim() || null,
+              batchEndInput.value.trim() || null
+            );
+          } catch (err) {
+            setAlert(errorAlert, err.message);
+            return;
+          }
+        } else if (splitMode === 'custom') {
+          try {
+            const breaks = parseManualBreaks(customBreaksInput.value, totalSourcePages);
+            modeChunks = buildSystemsFromBreaks(breaks, totalSourcePages, null, 'custom');
+          } catch (err) {
+            setAlert(errorAlert, err.message);
+            return;
+          }
         }
 
         isProcessing = true;
@@ -2531,29 +2946,51 @@
         splitBtn.disabled = true;
         clearFileBtn.disabled = true;
         redetectBtn.disabled = true;
-        applyBreaksBtn.disabled = true;
         cancelBtn.classList.remove('hidden');
         progressSection.classList.add('visible');
-        setProgress(2, 'Starting system-safe packing…');
+        setProgress(1, 'Starting lossless split…');
         await yieldToUI();
 
+        // Create Blob URL immediately when each final part is emitted; drop raw Uint8Array in Memory-Safe mode
+        const onEmitPart = async (_record, bytes) => {
+          const blob = new Blob([bytes], { type: 'application/pdf' });
+          const blobUrl = URL.createObjectURL(blob);
+          await yieldToUI();
+          if (memorySafe) {
+            return { blobUrl, blob: null };
+          }
+          return { blobUrl, blob };
+        };
+
         try {
-          const baseName = sanitizeBaseName(selectedFile.name);
-          const result = await packSystemsIntoParts({
-            activeSystems,
-            subHeadings: detectedSubHeadings,
+          let result;
+          const commonOpts = {
             targetBytes: limits.targetBytes,
             capBytes: limits.capBytes,
             capMB: limits.capMB,
             baseName,
-            includeSystemName: includeSystemNameToggle.checked,
+            zeroPad,
             buildPartBytesFn: async (indices) => {
               await yieldToUI();
               return await buildPartBytes(loadedPdf, indices);
             },
+            onEmitPart,
             onProgress: (pct, msg) => setProgress(pct, msg),
             isCancelled: () => cancelRequested
-          });
+          };
+
+          if (splitMode === 'smart') {
+            result = await packSystemsIntoParts({
+              ...commonOpts,
+              activeSystems,
+              subHeadings: detectedSubHeadings
+            });
+          } else {
+            result = await packFixedChunksIntoParts({
+              ...commonOpts,
+              chunks: modeChunks
+            });
+          }
 
           outputParts = result.parts;
           setProgress(100, `Done — created ${outputParts.length} lossless ${outputParts.length === 1 ? 'part' : 'parts'}.`);
@@ -2563,6 +3000,8 @@
             setAlert(warningAlert, result.oversizedWarnings.join(' '));
           }
         } catch (err) {
+          revokeAllBlobUrls();
+          outputParts = [];
           if (err && err.message === '__CANCELLED__') {
             progressSection.classList.remove('visible');
             setAlert(warningAlert, 'Splitting was cancelled.');
@@ -2574,8 +3013,6 @@
           isProcessing = false;
           cancelRequested = false;
           clearFileBtn.disabled = false;
-          redetectBtn.disabled = false;
-          applyBreaksBtn.disabled = false;
           cancelBtn.classList.add('hidden');
           updatePreviewSummary();
         }
@@ -2583,19 +3020,27 @@
 
       async function downloadAllZip() {
         if (!outputParts.length) return;
+        const totalSize = outputParts.reduce((s, p) => s + p.sizeBytes, 0);
+        const zipState = shouldDisableZip(totalSize, outputParts.length, memorySafeToggle.checked);
+        if (zipState.disabled) {
+          setAlert(warningAlert, zipState.reason);
+          return;
+        }
         try {
           checkLibraries(false);
         } catch (err) {
           setAlert(errorAlert, err.message);
           return;
         }
+
         const originalText = downloadZipBtn.textContent;
         downloadZipBtn.disabled = true;
         downloadZipBtn.textContent = 'Preparing ZIP…';
         try {
           const zip = new window.JSZip();
           for (const part of outputParts) {
-            zip.file(part.filename, part.bytes, { binary: true });
+            const source = part.blob || (await fetch(part.blobUrl).then((r) => r.blob()));
+            zip.file(part.filename, source);
           }
           const zipBlob = await zip.generateAsync(
             { type: 'blob', compression: 'STORE' },
@@ -2603,8 +3048,10 @@
               downloadZipBtn.textContent = `Zipping ${Math.round(metadata.percent)}%…`;
             }
           );
+          const zipUrl = URL.createObjectURL(zipBlob);
           const baseName = sanitizeBaseName(selectedFile ? selectedFile.name : 'Document');
-          triggerDownload(zipBlob, `${baseName}_Parts.zip`);
+          triggerDownloadUrl(zipUrl, `${baseName}_Parts.zip`);
+          setTimeout(() => { try { URL.revokeObjectURL(zipUrl); } catch (_) {} }, 60000);
         } catch (err) {
           setAlert(errorAlert, `Could not create ZIP archive: ${err && err.message ? err.message : String(err)}`);
         } finally {
@@ -2613,7 +3060,16 @@
         }
       }
 
-      // Events
+      // ===== Event Wiring =====
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setMode(btn.dataset.mode);
+          if (btn.dataset.mode === 'smart' && loadedBytes && !hasRunDetection && !isProcessing) {
+            runDetection();
+          }
+        });
+      });
+
       presetButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
           currentPreset = btn.dataset.preset;
@@ -2623,16 +3079,21 @@
             b.setAttribute('aria-checked', String(isActive));
           });
           if (currentPreset === 'custom') {
-            customMbWrap.classList.remove('hidden');
+            customMbRow.classList.remove('hidden');
             updateCustomHint();
             customMbInput.focus();
           } else {
-            customMbWrap.classList.add('hidden');
+            customMbRow.classList.add('hidden');
           }
         });
       });
 
       customMbInput.addEventListener('input', updateCustomHint);
+      everyNInput.addEventListener('input', updateEveryNPreview);
+      batchStartInput.addEventListener('input', updateEveryNPreview);
+      batchEndInput.addEventListener('input', updateEveryNPreview);
+      customBreaksInput.addEventListener('input', updateCustomBreaksPreview);
+      previewBreaksBtn.addEventListener('click', updateCustomBreaksPreview);
 
       selectAllBtn.addEventListener('click', () => {
         detectedSystems.forEach((s) => { s.enabled = true; });
@@ -2648,23 +3109,22 @@
         if (!isProcessing && loadedBytes) runDetection();
       });
 
-      applyBreaksBtn.addEventListener('click', () => {
-        if (!totalSourcePages) return;
-        setAlert(errorAlert, '');
-        try {
-          const breaks = parseManualBreaks(manualBreaksInput.value, totalSourcePages);
-          const existingTitleMap = new Map();
-          for (const s of detectedSystems) {
-            if (s.title) existingTitleMap.set(s.startPage, s.title);
-          }
-          detectedSystems = buildSystemsFromBreaks(breaks, totalSourcePages, existingTitleMap, 'manual');
-          detectionSource = 'manual';
-          openSplitRowId = null;
-          setAlert(infoAlert, `Applied ${detectedSystems.length} manual system boundaries.`);
-          renderSystemsTable();
-        } catch (err) {
-          setAlert(errorAlert, err.message);
-        }
+      zeroPadToggle.addEventListener('change', () => {
+        if (!outputParts.length || !selectedFile) return;
+        const baseName = sanitizeBaseName(selectedFile.name);
+        const total = outputParts.length;
+        outputParts.forEach((p, idx) => {
+          p.partNumber = idx + 1;
+          p.filename = formatPartFilename(baseName, idx + 1, total, zeroPadToggle.checked);
+        });
+        const limits = getLimits();
+        if (limits) renderResults(limits);
+      });
+
+      memorySafeToggle.addEventListener('change', () => {
+        if (!outputParts.length) return;
+        const limits = getLimits();
+        if (limits) renderResults(limits);
       });
 
       fileInput.addEventListener('change', (e) => {
@@ -2703,7 +3163,7 @@
         if (typeof window.PDFLib === 'undefined' || typeof window.JSZip === 'undefined') {
           setAlert(warningAlert, 'pdf-lib or JSZip failed to load from CDN. Connect to the internet and reload.');
         } else if (typeof window.pdfjsLib === 'undefined') {
-          setAlert(warningAlert, 'PDF.js failed to load from CDN. Automatic heading detection is unavailable, but manual break pages still work.');
+          setAlert(warningAlert, 'PDF.js failed to load from CDN. Automatic heading detection is unavailable, but Every N Pages and Custom Break Pages still work.');
         } else if (window.pdfjsLib.GlobalWorkerOptions) {
           window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
         }
