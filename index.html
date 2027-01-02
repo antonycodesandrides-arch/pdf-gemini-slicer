@@ -741,6 +741,61 @@
       transition: width 0.16s ease;
     }
 
+    .progress-fill.indeterminate {
+      width: 100% !important;
+      background-image: linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.25) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.25) 50%,
+        rgba(255, 255, 255, 0.25) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 28px 28px;
+      animation: progress-stripes 0.9s linear infinite;
+    }
+
+    @keyframes progress-stripes {
+      0% { background-position: 0 0; }
+      100% { background-position: 28px 0; }
+    }
+
+    .progress-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-stage-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls-row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+
+    @media (max-width: 760px) {
+      .controls-row-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .controls-row-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -1060,6 +1115,10 @@
       <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
         <div class="progress-fill" id="progressFill"></div>
       </div>
+      <div class="progress-meta-row">
+        <span class="progress-stage-note" id="progressStageNote">Stage 1 of 3 · Ready</span>
+        <button type="button" class="btn btn-secondary btn-xs" id="progressCancelBtn">Cancel</button>
+      </div>
     </section>
 
     <!-- Step 2: Split Mode Selector -->
@@ -1091,6 +1150,7 @@
             <span class="field-hint" id="previewSummaryText">Load a PDF to detect systems or chapters.</span>
           </div>
           <div class="toolbar-group">
+            <button type="button" class="btn btn-secondary btn-xs hidden" id="scanAnywayBtn">Scan headings anyway (slow)</button>
             <button type="button" class="btn btn-secondary btn-xs" id="selectAllBtn" disabled>Select all</button>
             <button type="button" class="btn btn-secondary btn-xs" id="selectNoneBtn" disabled>Select none</button>
             <button type="button" class="btn btn-secondary btn-xs" id="redetectBtn" disabled>Re-detect</button>
@@ -1115,11 +1175,11 @@
 
       <!-- Mode Panel: Every N Pages -->
       <div id="panelEveryN" class="mode-panel hidden">
-        <div class="controls-row-3">
+        <div class="controls-row-4">
           <div class="field">
             <label for="everyNInput">Pages per chunk (N)</label>
             <input type="number" id="everyNInput" min="1" max="50000" step="1" value="200" inputmode="numeric">
-            <span class="field-hint">Chunks exceeding the MB cap auto-split into smaller consecutive parts.</span>
+            <span class="field-hint">Auto-splits if over MB cap.</span>
           </div>
           <div class="field">
             <label for="batchStartInput">Start page (optional)</label>
@@ -1129,7 +1189,12 @@
           <div class="field">
             <label for="batchEndInput">End page (optional)</label>
             <input type="number" id="batchEndInput" min="1" step="1" placeholder="Last page" inputmode="numeric">
-            <span class="field-hint">e.g. 1–1000 for huge PDF batches.</span>
+            <span class="field-hint">e.g. 1–1000 batch.</span>
+          </div>
+          <div class="field">
+            <label for="startPartNumberInput">Starting Part #</label>
+            <input type="number" id="startPartNumberInput" min="1" step="1" value="1" inputmode="numeric">
+            <span class="field-hint">e.g. 15 → <code>_Part15.pdf</code>.</span>
           </div>
         </div>
         <div class="field-hint" id="everyNPreview" style="margin-top: 8px;">Example chunks: pp. 1–200, pp. 201–400, pp. 401–600…</div>
@@ -1274,6 +1339,8 @@
       const MB = 1024 * 1024;
       const PDFJS_WORKER_SRC = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
       const MEMORY_SAFE_PAGE_THRESHOLD = 500;
+      const LARGE_FILE_BYTES_THRESHOLD = 200 * MB;
+      const LARGE_PAGE_SCAN_THRESHOLD = 1500;
       const ZIP_MAX_BYTES = 150 * MB;
       const ZIP_MAX_PARTS = 12;
 
@@ -1479,13 +1546,47 @@
         return arr;
       }
 
+      function parseStartPartNumber(raw) {
+        const text = String(raw ?? '').trim();
+        if (!text) return 1;
+        if (!/^\d+$/.test(text)) {
+          throw new Error('Starting Part # must be a whole number of at least 1.');
+        }
+        const n = parseInt(text, 10);
+        if (!Number.isFinite(n) || n < 1) {
+          throw new Error('Starting Part # must be at least 1.');
+        }
+        return n;
+      }
+
+      function formatElapsed(totalSeconds) {
+        const secs = Math.max(0, Math.floor(totalSeconds));
+        if (secs < 60) return `${secs}s`;
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${m}m ${s}s`;
+      }
+
+      function classifyLoadError(err) {
+        const msg = String(err && err.message ? err.message : err);
+        const name = err && err.name ? String(err.name) : '';
+        if (msg === '__CANCELLED__') return { cancelled: true, message: 'Operation cancelled.' };
+        if (/encrypt/i.test(msg) || /password/i.test(msg) || name === 'EncryptedPDFError') {
+          return { cancelled: false, message: 'This PDF is encrypted or password-protected. Remove the password (e.g., Print → Save as PDF) and try again.' };
+        }
+        if (/out of memory|allocation failed|invalid array length|array buffer allocation|rangeerror/i.test(msg) || name === 'RangeError') {
+          return { cancelled: false, message: `Out of memory while handling this PDF in Safari (${msg}). Close other browser tabs, or split in smaller batches on desktop.` };
+        }
+        return { cancelled: false, message: `Could not open PDF: ${msg}` };
+      }
+
       /**
        * Core sequential lossless emitter.
        * Assigns `partNumber = nextPartNumber++` ONLY when a final chunk is emitted
-       * (never before recursion or bisection), guaranteeing 1, 2, 3, 4... with zero gaps.
+       * (never before recursion or bisection), guaranteeing contiguous numbers with zero gaps.
        */
-      function createEmitter(baseName, onEmitPart) {
-        let nextPartNumber = 1;
+      function createEmitter(baseName, onEmitPart, startPartNumber = 1) {
+        let nextPartNumber = Math.max(1, Math.floor(Number(startPartNumber) || 1));
         const parts = [];
         const emit = async (meta) => {
           const partNumber = nextPartNumber++;
@@ -1605,13 +1706,14 @@
           capMB,
           baseName,
           zeroPad,
+          startPartNumber = 1,
           buildPartBytesFn,
           onEmitPart,
           onProgress,
           isCancelled
         } = options;
 
-        const emitter = createEmitter(baseName, onEmitPart);
+        const emitter = createEmitter(baseName, onEmitPart, startPartNumber);
         const oversizedWarnings = [];
         let currentGroup = [];
         let currentBytes = null;
@@ -1619,7 +1721,7 @@
 
         const flushGroup = async () => {
           if (!currentGroup.length || !currentBytes) return;
-          await emitter.emit({
+          const emitted = await emitter.emit({
             systemTitles: currentGroup.map((s) => s.title),
             pageIndices: currentIndices.slice(),
             bytes: currentBytes,
@@ -1627,6 +1729,9 @@
             oversized: false,
             subSplitNote: ''
           });
+          if (onProgress) {
+            onProgress(25, `Splitting Part ${emitted.partNumber} (pp. ${emitted.pageRangeText})…`);
+          }
           currentGroup = [];
           currentBytes = null;
           currentIndices = [];
@@ -1710,7 +1815,8 @@
           if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
           const sys = activeSystems[i];
           if (onProgress) {
-            onProgress((i / Math.max(1, totalSystems)) * 100, `Packing system: ${sys.title}… (${i + 1}/${totalSystems})`);
+            const pct = 25 + (i / Math.max(1, totalSystems)) * 74;
+            onProgress(pct, `Splitting Part ${startPartNumber + emitter.parts.length} (pp. ${sys.startPage}–${sys.endPage}) — ${sys.title}…`);
           }
 
           const sysIndices = indicesForRange(sys.startPage, sys.endPage);
@@ -1758,11 +1864,12 @@
 
         await flushGroup();
 
-        // Finalize strict sequential filenames (applying optional zero-padding using final total)
-        const total = emitter.parts.length;
+        // Finalize strict sequential filenames starting at startPartNumber
+        const baseStart = Math.max(1, Math.floor(Number(startPartNumber) || 1));
+        const maxPartNumber = baseStart + emitter.parts.length - 1;
         emitter.parts.forEach((p, idx) => {
-          p.partNumber = idx + 1;
-          p.filename = formatPartFilename(baseName, idx + 1, total, zeroPad);
+          p.partNumber = baseStart + idx;
+          p.filename = formatPartFilename(baseName, p.partNumber, maxPartNumber, zeroPad);
         });
 
         return { parts: emitter.parts, oversizedWarnings };
@@ -1772,7 +1879,7 @@
        * Every N Pages / Custom Break Pages mode:
        * Processes ONE chunk at a time. Each chunk is checked against actual pdf-lib saved bytes;
        * if it exceeds the cap, it is cleanly split into smaller consecutive sub-chunks.
-       * Part numbers are ALWAYS strictly sequential (1, 2, 3, 4...).
+       * Part numbers are ALWAYS strictly sequential starting at `startPartNumber`.
        */
       async function packFixedChunksIntoParts(options) {
         const {
@@ -1782,13 +1889,15 @@
           capMB,
           baseName,
           zeroPad,
+          startPartNumber = 1,
           buildPartBytesFn,
           onEmitPart,
           onProgress,
           isCancelled
         } = options;
 
-        const emitter = createEmitter(baseName, onEmitPart);
+        const baseStart = Math.max(1, Math.floor(Number(startPartNumber) || 1));
+        const emitter = createEmitter(baseName, onEmitPart, baseStart);
         const oversizedWarnings = [];
         const totalChunks = chunks.length;
 
@@ -1796,7 +1905,8 @@
           if (isCancelled && isCancelled()) throw new Error('__CANCELLED__');
           const chunk = chunks[i];
           if (onProgress) {
-            onProgress((i / Math.max(1, totalChunks)) * 100, `Processing block ${i + 1}/${totalChunks} (pp. ${chunk.startPage}–${chunk.endPage})…`);
+            const pct = 25 + (i / Math.max(1, totalChunks)) * 74;
+            onProgress(pct, `Splitting Part ${baseStart + emitter.parts.length} (pp. ${chunk.startPage}–${chunk.endPage})…`);
           }
 
           const indices = indicesForRange(chunk.startPage, chunk.endPage);
@@ -1823,13 +1933,20 @@
               `Auto-split from pp. ${chunk.startPage}–${chunk.endPage} (lossless under ${capMB} MB)`
             );
           }
+          if (onProgress) {
+            const pctAfter = 25 + ((i + 1) / Math.max(1, totalChunks)) * 74;
+            const last = emitter.parts[emitter.parts.length - 1];
+            if (last) {
+              onProgress(pctAfter, `Completed Part ${last.partNumber} (pp. ${last.pageRangeText}) — ${formatMB(last.sizeBytes)}`);
+            }
+          }
         }
 
-        // Finalize strict sequential filenames (applying optional zero-padding using final total)
-        const total = emitter.parts.length;
+        // Finalize strict sequential filenames starting at startPartNumber
+        const maxPartNumber = baseStart + emitter.parts.length - 1;
         emitter.parts.forEach((p, idx) => {
-          p.partNumber = idx + 1;
-          p.filename = formatPartFilename(baseName, idx + 1, total, zeroPad);
+          p.partNumber = baseStart + idx;
+          p.filename = formatPartFilename(baseName, p.partNumber, maxPartNumber, zeroPad);
         });
 
         return { parts: emitter.parts, oversizedWarnings };
@@ -1842,6 +1959,9 @@
           formatPartFilename,
           formatPageRanges,
           parseManualBreaks,
+          parseStartPartNumber,
+          formatElapsed,
+          classifyLoadError,
           buildSystemsFromBreaks,
           buildEveryNChunks,
           shouldDisableZip,
@@ -1854,6 +1974,8 @@
           MB,
           PRESETS,
           MEMORY_SAFE_PAGE_THRESHOLD,
+          LARGE_FILE_BYTES_THRESHOLD,
+          LARGE_PAGE_SCAN_THRESHOLD,
           ZIP_MAX_BYTES,
           ZIP_MAX_PARTS
         };
@@ -1874,6 +1996,10 @@
       let openSplitRowId = null;
       let outputParts = []; // { partNumber, filename, pageRangeText, pageCount, sizeBytes, blobUrl, blob, oversized, subSplitNote }
       let cancelRequested = false;
+      let aborted = false;
+      let activeStreamReader = null;
+      let stageTimerId = null;
+      let stageStartMs = 0;
       let isProcessing = false;
       let themeMode = 'auto';
 
@@ -1895,6 +2021,8 @@
       const progressPct = document.getElementById('progressPct');
       const progressBar = document.getElementById('progressBar');
       const progressFill = document.getElementById('progressFill');
+      const progressStageNote = document.getElementById('progressStageNote');
+      const progressCancelBtn = document.getElementById('progressCancelBtn');
       const modeButtons = Array.from(document.querySelectorAll('.mode-card'));
       const panelSmart = document.getElementById('panelSmart');
       const panelEveryN = document.getElementById('panelEveryN');
@@ -1903,12 +2031,14 @@
       const previewSummaryText = document.getElementById('previewSummaryText');
       const systemsTableWrap = document.getElementById('systemsTableWrap');
       const systemsBody = document.getElementById('systemsBody');
+      const scanAnywayBtn = document.getElementById('scanAnywayBtn');
       const selectAllBtn = document.getElementById('selectAllBtn');
       const selectNoneBtn = document.getElementById('selectNoneBtn');
       const redetectBtn = document.getElementById('redetectBtn');
       const everyNInput = document.getElementById('everyNInput');
       const batchStartInput = document.getElementById('batchStartInput');
       const batchEndInput = document.getElementById('batchEndInput');
+      const startPartNumberInput = document.getElementById('startPartNumberInput');
       const everyNPreview = document.getElementById('everyNPreview');
       const customBreaksInput = document.getElementById('customBreaksInput');
       const previewBreaksBtn = document.getElementById('previewBreaksBtn');
@@ -1973,12 +2103,56 @@
         setAlert(infoAlert, '');
       }
 
-      function setProgress(pct, label) {
+      function stopStageTimer() {
+        if (stageTimerId !== null) {
+          clearInterval(stageTimerId);
+          stageTimerId = null;
+        }
+      }
+
+      function startStageTimer(baseLabel, stageNoteText, indeterminate = false) {
+        stopStageTimer();
+        stageStartMs = Date.now();
+        progressSection.classList.add('visible');
+        progressCancelBtn.classList.remove('hidden');
+        if (indeterminate) {
+          progressFill.classList.add('indeterminate');
+          progressPct.textContent = 'Working';
+          progressBar.removeAttribute('aria-valuenow');
+        } else {
+          progressFill.classList.remove('indeterminate');
+        }
+        const tick = () => {
+          const elapsedSec = (Date.now() - stageStartMs) / 1000;
+          const elapsedTag = formatElapsed(elapsedSec);
+          progressLabel.textContent = `${baseLabel} [${elapsedTag} elapsed]`;
+          if (stageNoteText) {
+            progressStageNote.textContent = `${stageNoteText} · ${elapsedTag}`;
+          }
+        };
+        tick();
+        stageTimerId = setInterval(tick, 1000);
+      }
+
+      function setProgress(pct, label, stageNote) {
+        progressFill.classList.remove('indeterminate');
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
         progressFill.style.width = clamped + '%';
         progressPct.textContent = clamped + '%';
         progressBar.setAttribute('aria-valuenow', String(clamped));
         if (label) progressLabel.textContent = label;
+        if (stageNote) progressStageNote.textContent = stageNote;
+      }
+
+      function triggerAbort() {
+        aborted = true;
+        cancelRequested = true;
+        stopStageTimer();
+        progressLabel.textContent = 'Cancelling…';
+        if (activeStreamReader) {
+          try { activeStreamReader.cancel(); } catch (_) {}
+          activeStreamReader = null;
+        }
       }
 
       // Yield cleanly to UI thread so iPad Safari never freezes on huge PDFs
@@ -2541,11 +2715,90 @@
         return { systems, subHeadings, source: 'headings' };
       }
 
-      async function runDetection() {
+      async function readFileWithProgress(file, onProgress) {
+        const total = file.size;
+        if (typeof file.stream !== 'function') {
+          onProgress(10, `Reading file bytes (${formatMBNumber(total)} MB)…`);
+          await yieldToUI();
+          const buf = await file.arrayBuffer();
+          if (aborted || cancelRequested) throw new Error('__CANCELLED__');
+          onProgress(20, `Reading file bytes (${formatMBNumber(total)} / ${formatMBNumber(total)} MB) — 20%`);
+          return new Uint8Array(buf);
+        }
+
+        const reader = file.stream().getReader();
+        activeStreamReader = reader;
+        let received = 0;
+        let lastReportMs = 0;
+
+        // Pre-allocate exact size to avoid doubling memory on 200-500 MB PDFs
+        let buffer = null;
+        let fallbackChunks = null;
+        try {
+          buffer = new Uint8Array(total);
+        } catch (_) {
+          fallbackChunks = [];
+        }
+
+        try {
+          onProgress(0, `Reading file bytes (0.00 / ${formatMBNumber(total)} MB) — 0%`);
+          while (true) {
+            if (aborted || cancelRequested) {
+              try { await reader.cancel(); } catch (_) {}
+              throw new Error('__CANCELLED__');
+            }
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value && value.byteLength) {
+              if (buffer && received + value.byteLength <= total) {
+                buffer.set(value, received);
+              } else {
+                if (buffer) {
+                  // File grew unexpectedly past reported size — switch to chunk array
+                  fallbackChunks = [buffer.subarray(0, received)];
+                  buffer = null;
+                }
+                fallbackChunks.push(value);
+              }
+              received += value.byteLength;
+            }
+            const now = Date.now();
+            if (now - lastReportMs >= 200) {
+              lastReportMs = now;
+              const ratio = total > 0 ? Math.min(1, received / total) : 1;
+              const pct = ratio * 20;
+              onProgress(
+                pct,
+                `Reading file bytes (${formatMBNumber(received)} / ${formatMBNumber(total)} MB) — ${Math.round(pct)}%`
+              );
+              await yieldToUI();
+            }
+          }
+        } finally {
+          if (activeStreamReader === reader) activeStreamReader = null;
+        }
+
+        if (aborted || cancelRequested) throw new Error('__CANCELLED__');
+        onProgress(20, `Reading file bytes (${formatMBNumber(received)} / ${formatMBNumber(total)} MB) — 20%`);
+
+        if (buffer) {
+          return received === total ? buffer : buffer.subarray(0, received);
+        }
+        const merged = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of fallbackChunks) {
+          merged.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        return merged;
+      }
+
+      async function runDetection(forceFullScan = false) {
         if (!loadedBytes || !totalSourcePages) return;
         clearAlerts();
         cleanupOutputs();
         openSplitRowId = null;
+        scanAnywayBtn.classList.add('hidden');
 
         try {
           checkLibraries(true);
@@ -2567,11 +2820,13 @@
 
         isProcessing = true;
         cancelRequested = false;
+        aborted = false;
         splitBtn.disabled = true;
         redetectBtn.disabled = true;
         cancelBtn.classList.remove('hidden');
         progressSection.classList.add('visible');
-        setProgress(2, 'Checking PDF bookmarks / outline…');
+        progressCancelBtn.classList.remove('hidden');
+        startStageTimer('Checking PDF bookmarks / outline…', 'Stage 2 of 3 · Reading outline tree', true);
         await yieldToUI();
 
         let pdfjsDoc = null;
@@ -2579,19 +2834,43 @@
           const loadingTask = window.pdfjsLib.getDocument({ data: loadedBytes.slice() });
           pdfjsDoc = await loadingTask.promise;
 
+          if (aborted || cancelRequested) throw new Error('__CANCELLED__');
+
+          // Always check PDF bookmarks/outline first (fast — doesn't scan page text)
           const bmResult = await detectFromBookmarks(pdfjsDoc, totalSourcePages);
           hasRunDetection = true;
 
           if (bmResult && bmResult.systems && bmResult.systems.length >= 2) {
+            stopStageTimer();
             detectedSystems = bmResult.systems;
             detectedSubHeadings = bmResult.subHeadings || [];
             detectionSource = 'bookmarks';
-            setProgress(100, `Detected ${detectedSystems.length} systems from PDF bookmarks.`);
+            setProgress(100, `Detected ${detectedSystems.length} systems from PDF bookmarks.`, 'Ready to split');
             setAlert(infoAlert, `Found ${detectedSystems.length} top-level PDF bookmarks. Review, merge, or adjust boundaries before splitting.`);
             renderSystemsTable();
             return;
           }
 
+          // Large-PDF safety gate: skip full PDF.js text scan when > 1,500 pages unless explicitly requested
+          if (totalSourcePages > LARGE_PAGE_SCAN_THRESHOLD && !forceFullScan) {
+            stopStageTimer();
+            detectionSource = 'single';
+            detectedSystems = [{
+              id: 'sys_all_large',
+              enabled: true,
+              title: sanitizeBaseName(selectedFile.name).replace(/_/g, ' '),
+              startPage: 1,
+              endPage: totalSourcePages,
+              source: 'single'
+            }];
+            scanAnywayBtn.classList.remove('hidden');
+            setProgress(100, `Skipped text scan (${totalSourcePages} pages) — bookmarks not found.`, 'Safety gate active');
+            setAlert(warningAlert, `This PDF has ${totalSourcePages} pages and no multi-entry bookmarks. Full heading scanning was auto-skipped to protect Safari memory. Use "Every N Pages" (recommended) or click "Scan headings anyway (slow)".`);
+            renderSystemsTable();
+            return;
+          }
+
+          stopStageTimer();
           const hdResult = await detectFromHeadings(pdfjsDoc, totalSourcePages);
           detectedSubHeadings = [
             ...((bmResult && bmResult.subHeadings) || []),
@@ -2601,7 +2880,7 @@
           if (hdResult.systems && hdResult.systems.length >= 1) {
             detectedSystems = hdResult.systems;
             detectionSource = 'headings';
-            setProgress(100, `Detected ${detectedSystems.length} systems via heading scan.`);
+            setProgress(100, `Detected ${detectedSystems.length} systems via heading scan.`, 'Ready to split');
             setAlert(infoAlert, `Detected ${detectedSystems.length} sections via heading scan. Review or switch to "Every N Pages" / "Custom Break Pages" if preferred.`);
             renderSystemsTable();
             return;
@@ -2617,7 +2896,7 @@
               endPage: totalSourcePages,
               source: 'image-only'
             }];
-            setProgress(100, 'Scanned / image-only PDF detected.');
+            setProgress(100, 'Scanned / image-only PDF detected.', 'Ready to split');
             setAlert(warningAlert, 'Scanned / image-only PDF (no bookmarks or selectable text found). Use "Every N Pages" or "Custom Break Pages" mode to split cleanly.');
             renderSystemsTable();
             return;
@@ -2632,15 +2911,17 @@
             endPage: totalSourcePages,
             source: 'single'
           }];
-          setProgress(100, 'No distinct system headings found.');
+          setProgress(100, 'No distinct system headings found.', 'Ready to split');
           setAlert(warningAlert, 'No bookmarks or major headings detected. Switch to "Every N Pages" or "Custom Break Pages", or split directly.');
           renderSystemsTable();
         } catch (err) {
+          stopStageTimer();
           hasRunDetection = true;
           if (err && err.message === '__CANCELLED__') {
             setAlert(warningAlert, 'Structure scan cancelled. You can re-detect or switch to "Every N Pages" / "Custom Break Pages".');
           } else {
-            setAlert(warningAlert, `Heading scan skipped: ${err && err.message ? err.message : String(err)}.`);
+            const info = classifyLoadError(err);
+            setAlert(warningAlert, `Heading scan skipped: ${info.message}`);
           }
           detectionSource = 'single';
           detectedSystems = [{
@@ -2653,12 +2934,15 @@
           }];
           renderSystemsTable();
         } finally {
+          stopStageTimer();
           if (pdfjsDoc && typeof pdfjsDoc.destroy === 'function') {
             try { await pdfjsDoc.destroy(); } catch (_) {}
           }
           isProcessing = false;
           cancelRequested = false;
+          aborted = false;
           cancelBtn.classList.add('hidden');
+          progressCancelBtn.classList.add('hidden');
           updatePreviewSummary();
         }
       }
@@ -2667,6 +2951,7 @@
         if (isProcessing) return;
         cleanupOutputs();
         clearAlerts();
+        scanAnywayBtn.classList.add('hidden');
         if (!file) return;
 
         try {
@@ -2688,15 +2973,36 @@
           return;
         }
 
+        // Large-PDF safety gate BEFORE parsing (> 200 MB)
+        const isVeryLargeFile = file.size > LARGE_FILE_BYTES_THRESHOLD;
+        if (isVeryLargeFile) {
+          setMode('everyN');
+          everyNInput.value = '200';
+          memorySafeToggle.checked = true;
+          setAlert(
+            warningAlert,
+            `Large PDF (${formatMB(file.size)}) detected. On iPad Safari, RAM limits can crash very large scans — auto-switched to "Every N Pages (200)", enabled Memory-Safe Download, and disabled automatic full-PDF heading scanning.`
+          );
+        }
+
         fileNameEl.textContent = file.name;
-        fileStatsEl.textContent = `${formatMB(file.size)} · Inspecting pages…`;
+        fileStatsEl.textContent = `${formatMB(file.size)} · Loading file…`;
         dropzone.classList.add('hidden');
         fileSummary.classList.remove('hidden');
         splitBtn.disabled = true;
+        clearFileBtn.disabled = true;
+        isProcessing = true;
+        aborted = false;
+        cancelRequested = false;
+        progressSection.classList.add('visible');
+        progressCancelBtn.classList.remove('hidden');
 
         try {
-          const arrayBuffer = await file.arrayBuffer();
-          const bytes = new Uint8Array(arrayBuffer);
+          // Stage 1: Streamed byte reading (0% -> 20%)
+          setProgress(0, `Reading file bytes (0.00 / ${formatMBNumber(file.size)} MB) — 0%`, 'Stage 1 of 3 · Reading file bytes');
+          const bytes = await readFileWithProgress(file, (pct, label) => {
+            setProgress(pct, label, 'Stage 1 of 3 · Reading file bytes');
+          });
 
           const headerSlice = bytes.subarray(0, Math.min(1024, bytes.length));
           const headerText = new TextDecoder('latin1').decode(headerSlice);
@@ -2704,10 +3010,25 @@
             throw new Error('This file does not contain a valid PDF header (%PDF-). It may be corrupted or renamed.');
           }
 
+          // Yield before parsing so Stage 2 paints immediately
+          await yieldToUI();
+          if (aborted || cancelRequested) throw new Error('__CANCELLED__');
+
+          // Stage 2: Parsing PDF index (animated striped bar + 1s elapsed ticker)
+          startStageTimer(
+            'Parsing PDF index (10,000 pages can take 30–90s)…',
+            'Stage 2 of 3 · Parsing PDF structure',
+            true
+          );
+          await yieldToUI();
+
           const pdfDoc = await window.PDFLib.PDFDocument.load(bytes, {
             ignoreEncryption: false,
             updateMetadata: false
           });
+
+          stopStageTimer();
+          if (aborted || cancelRequested) throw new Error('__CANCELLED__');
 
           const pageCount = pdfDoc.getPageCount();
           if (pageCount === 0) throw new Error('This PDF contains 0 pages.');
@@ -2721,29 +3042,47 @@
           batchStartInput.max = String(pageCount);
           batchEndInput.max = String(pageCount);
 
-          // Auto-enable Memory-Safe Download for huge PDFs (> 500 pages)
+          // Auto-enable Memory-Safe Download for > 500 pages
           if (pageCount > MEMORY_SAFE_PAGE_THRESHOLD) {
             memorySafeToggle.checked = true;
-            setAlert(infoAlert, `Large PDF detected (${pageCount} pages). Memory-Safe Download was enabled automatically for iPad Safari stability.`);
+            if (!isVeryLargeFile) {
+              setAlert(infoAlert, `Large PDF detected (${pageCount} pages). Memory-Safe Download was enabled automatically for iPad Safari stability.`);
+            }
           }
 
           fileStatsEl.textContent = `${formatMB(file.size)} · ${pageCount} ${pageCount === 1 ? 'page' : 'pages'} · Output prefix: ${sanitizeBaseName(file.name)}_Part1.pdf`;
           updateEveryNPreview();
           updateCustomBreaksPreview();
+          setProgress(25, `PDF loaded (${pageCount} pages). Ready to split.`, 'Ready for Stage 3');
 
-          if (splitMode === 'smart') {
-            await runDetection();
+          isProcessing = false;
+          clearFileBtn.disabled = false;
+          progressCancelBtn.classList.add('hidden');
+
+          if (splitMode === 'smart' && !isVeryLargeFile) {
+            await runDetection(false);
           } else {
+            if (pageCount > LARGE_PAGE_SCAN_THRESHOLD) {
+              scanAnywayBtn.classList.remove('hidden');
+            }
             updateSplitButtonState();
           }
         } catch (err) {
+          stopStageTimer();
+          const info = classifyLoadError(err);
           resetFile();
-          const msg = String(err && err.message ? err.message : err);
-          if (/encrypt/i.test(msg) || /password/i.test(msg) || (err && err.name === 'EncryptedPDFError')) {
-            setAlert(errorAlert, 'This PDF is encrypted or password-protected. Please remove the password (e.g., Print → Save as PDF) and try again.');
+          if (info.cancelled) {
+            setAlert(warningAlert, 'File loading was cancelled. You can choose another PDF.');
           } else {
-            setAlert(errorAlert, `Could not open PDF: ${msg}`);
+            setAlert(errorAlert, info.message);
           }
+        } finally {
+          stopStageTimer();
+          isProcessing = false;
+          aborted = false;
+          cancelRequested = false;
+          clearFileBtn.disabled = false;
+          progressCancelBtn.classList.add('hidden');
         }
       }
 
@@ -2909,6 +3248,14 @@
         const zeroPad = zeroPadToggle.checked;
         const memorySafe = memorySafeToggle.checked;
 
+        let startPartNumber = 1;
+        try {
+          startPartNumber = parseStartPartNumber(startPartNumberInput ? startPartNumberInput.value : '1');
+        } catch (err) {
+          setAlert(errorAlert, err.message);
+          return;
+        }
+
         // Validate mode inputs before starting
         let modeChunks = null;
         let activeSystems = null;
@@ -2943,12 +3290,14 @@
 
         isProcessing = true;
         cancelRequested = false;
+        aborted = false;
         splitBtn.disabled = true;
         clearFileBtn.disabled = true;
         redetectBtn.disabled = true;
         cancelBtn.classList.remove('hidden');
         progressSection.classList.add('visible');
-        setProgress(1, 'Starting lossless split…');
+        progressCancelBtn.classList.remove('hidden');
+        setProgress(25, `Starting lossless split (Part ${startPartNumber}…)`, 'Stage 3 of 3 · Splitting PDF');
         await yieldToUI();
 
         // Create Blob URL immediately when each final part is emitted; drop raw Uint8Array in Memory-Safe mode
@@ -2970,13 +3319,14 @@
             capMB: limits.capMB,
             baseName,
             zeroPad,
+            startPartNumber,
             buildPartBytesFn: async (indices) => {
               await yieldToUI();
               return await buildPartBytes(loadedPdf, indices);
             },
             onEmitPart,
-            onProgress: (pct, msg) => setProgress(pct, msg),
-            isCancelled: () => cancelRequested
+            onProgress: (pct, msg) => setProgress(pct, msg, 'Stage 3 of 3 · Splitting PDF'),
+            isCancelled: () => aborted || cancelRequested
           };
 
           if (splitMode === 'smart') {
@@ -2993,7 +3343,7 @@
           }
 
           outputParts = result.parts;
-          setProgress(100, `Done — created ${outputParts.length} lossless ${outputParts.length === 1 ? 'part' : 'parts'}.`);
+          setProgress(100, `Done — created ${outputParts.length} lossless ${outputParts.length === 1 ? 'part' : 'parts'}.`, 'Complete');
           renderResults(limits);
 
           if (result.oversizedWarnings.length) {
@@ -3002,18 +3352,22 @@
         } catch (err) {
           revokeAllBlobUrls();
           outputParts = [];
-          if (err && err.message === '__CANCELLED__') {
+          const info = classifyLoadError(err);
+          if (info.cancelled) {
             progressSection.classList.remove('visible');
             setAlert(warningAlert, 'Splitting was cancelled.');
           } else {
             progressSection.classList.remove('visible');
-            setAlert(errorAlert, `Splitting failed: ${err && err.message ? err.message : String(err)}`);
+            setAlert(errorAlert, `Splitting failed: ${info.message}`);
           }
         } finally {
+          stopStageTimer();
           isProcessing = false;
           cancelRequested = false;
+          aborted = false;
           clearFileBtn.disabled = false;
           cancelBtn.classList.add('hidden');
+          progressCancelBtn.classList.add('hidden');
           updatePreviewSummary();
         }
       }
@@ -3106,16 +3460,22 @@
       });
 
       redetectBtn.addEventListener('click', () => {
-        if (!isProcessing && loadedBytes) runDetection();
+        if (!isProcessing && loadedBytes) runDetection(false);
+      });
+
+      scanAnywayBtn.addEventListener('click', () => {
+        if (!isProcessing && loadedBytes) {
+          setMode('smart');
+          runDetection(true);
+        }
       });
 
       zeroPadToggle.addEventListener('change', () => {
         if (!outputParts.length || !selectedFile) return;
         const baseName = sanitizeBaseName(selectedFile.name);
-        const total = outputParts.length;
-        outputParts.forEach((p, idx) => {
-          p.partNumber = idx + 1;
-          p.filename = formatPartFilename(baseName, idx + 1, total, zeroPadToggle.checked);
+        const maxPartNumber = outputParts[outputParts.length - 1].partNumber;
+        outputParts.forEach((p) => {
+          p.filename = formatPartFilename(baseName, p.partNumber, maxPartNumber, zeroPadToggle.checked);
         });
         const limits = getLimits();
         if (limits) renderResults(limits);
@@ -3156,7 +3516,8 @@
 
       clearFileBtn.addEventListener('click', resetFile);
       splitBtn.addEventListener('click', runSplit);
-      cancelBtn.addEventListener('click', () => { cancelRequested = true; });
+      cancelBtn.addEventListener('click', triggerAbort);
+      progressCancelBtn.addEventListener('click', triggerAbort);
       downloadZipBtn.addEventListener('click', downloadAllZip);
 
       window.addEventListener('load', () => {
